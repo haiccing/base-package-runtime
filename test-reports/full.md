@@ -1,6 +1,6 @@
 # Test report: haiccing/base-package-runtime
 
-The package passed its `full` set: all 24 units, 368 of 368 tests and 2400 of 2400 asserts.
+The package passed its `full` set: all 24 units, 368 of 368 tests and 2401 of 2401 asserts.
 
 | | |
 |---|---|
@@ -9,10 +9,10 @@ The package passed its `full` set: all 24 units, 368 of 368 tests and 2400 of 24
 | Result | passed |
 | Units | 24 of 24 passed |
 | Tests | 368 of 368 passed |
-| Asserts | 2400 of 2400 passed |
-| Run | 2026-11-28 08:30 UTC |
+| Asserts | 2401 of 2401 passed |
+| Run | 2026-11-28 21:06 UTC |
 | Bare | v1.36.0 |
-| Content | `34d37fd71be46dd1d29c4bfb6bf4963425289943316f9ac3b5db71c7273943c2` |
+| Content | `a7498f66f80113a7638616eff33334417c689f8ad082afa4cf30a87e1a9cd777` |
 
 ## Units
 
@@ -20,14 +20,14 @@ The package passed its `full` set: all 24 units, 368 of 368 tests and 2400 of 24
 |---|---|---|---|
 | `/test/start` | passed | 3 of 3 | 25 of 25 |
 | `/test/types` | passed | 7 of 7 | 68 of 68 |
-| `/test/deployed` | passed | 1 of 1 | 15 of 15 |
+| `/test/deployed` | passed | 1 of 1 | 16 of 16 |
 | `/test/info` | passed | 1 of 1 | 2 of 2 |
 | `/test/code` | passed | 1 of 1 | 2 of 2 |
 | `/test/mrepo` | passed | 1 of 1 | 1 of 1 |
 | `/test/package` | passed | 1 of 1 | 1 of 1 |
 | `/test/modules/pear-full-square/mrepo-base-execute` | passed | 8 of 8 | 53 of 53 |
 | `/test/modules/pear-full-square/mrepo-base-info` | passed | 11 of 11 | 92 of 92 |
-| `/test/modules/pear-full-square/mrepo-base-request` | passed | 31 of 31 | 324 of 324 |
+| `/test/modules/pear-full-square/mrepo-base-request` | passed | 31 of 31 | 321 of 321 |
 | `/test/modules/pear-full-square/mrepo-base-runtime` | passed | 7 of 7 | 41 of 41 |
 | `/test/modules/pear-full-square/mrepo-base-xpath` | passed | 9 of 9 | 98 of 98 |
 | `/test/modules/pear-full-square/mycelium-avro` | passed | 9 of 9 | 73 of 73 |
@@ -41,6 +41,6 @@ The package passed its `full` set: all 24 units, 368 of 368 tests and 2400 of 24
 | `/test/modules/pear-full-square/p2p-mrepo` | passed | 34 of 34 | 172 of 172 |
 | `/test/modules/pear-full-square/p2p-replicate` | passed | 1 of 1 | 10 of 10 |
 | `/test/modules/pear-full-square/p2p-store` | passed | 5 of 5 | 20 of 20 |
-| `/test/modules/pear-full-square/pkgm-base-check` | passed | 28 of 28 | 98 of 98 |
+| `/test/modules/pear-full-square/pkgm-base-check` | passed | 28 of 28 | 101 of 101 |
 
 Written by the package's pre-release from `full.json`, beside it. The content is the hash of the bundle that was tested, its test reports left out.

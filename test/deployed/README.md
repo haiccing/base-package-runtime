@@ -14,6 +14,9 @@ runtime asked for real. Its runtimes stopped and the folder removed.
   essential types at their URIs and no other, each the bytes of the
   package's `types/`; its config, `non-atomic`; no folder of it on
   disk.
+- **The link to the schema registry**, `avro/registry/link.json`: the
+  child's and the boot mrepo's, `{ "uri": "local/avro-registry" }`, from
+  the package that defines each; the registry none.
 - **Every mrepo this package is in**: the boot mrepo and the schema
   registry hold the same three.
 - **A request through its runtime**: taken in, done; one with a field

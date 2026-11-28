@@ -7,6 +7,7 @@ The core types the runtime package declares, an AVRO schema each.
 | `record.avsc` | `haiccing.basePackageRuntime.record`. The transport envelope, as Kafka's: where a record is and when; nothing of what its value means. |
 | `request.avsc` | `haiccing.basePackageRuntime.request`. A request, self-contained: what was asked and by whom, as understood, its processing, what is returned. |
 | `attachment.avsc` | `haiccing.basePackageRuntime.attachment`. Data that is an answer's product, a wrapper: what it is, its content's type by URI, its content as bytes, or where its value is. |
+| `link.avsc` | `haiccing.basePackageRuntime.link`. A link, the base: the unique URI of the mrepo it points to. The link to the schema registry in an mrepo's `avro` layer (`avro/registry/link.json`) is one; the registry's own variant when variants are built. |
 
 Each is the type's base schema, named `<org>.<package>.<name>` in data
 names, a `doc` on it and on every field. The same structure in AVRO, in

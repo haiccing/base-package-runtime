@@ -1,0 +1,12 @@
+{
+  "type": "record",
+  "name": "haiccing.basePackageRuntime.link",
+  "doc": "A link, the base: what an mrepo knows of another mrepo, the one it points to. The link to the schema registry in an mrepo's avro layer (avro/registry/link.json) is one, a package's setup from the package that defines the mrepo; the registry has none. A variant for the registry's link when it needs more than the base",
+  "fields": [
+    {
+      "name": "uri",
+      "type": "string",
+      "doc": "the unique URI of the mrepo it points to (local/avro-registry for the schema registry, at its fixed position)"
+    }
+  ]
+}
