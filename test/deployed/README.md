@@ -33,3 +33,17 @@ without them.
 ## Not here
 
 The runtime alone, with no boot and no other package: the `start` test.
+
+## The real registry
+
+A second install of the test's own, the boot given a second sources
+folder with a fixture package (`haiccing/test-fixture`, its type only,
+never placed), so the registry holds its type. The child deployed, its
+runtime stopped, its repository opened by the test and its type
+requested as its runtime requests one (`requestTypes`), against the
+registry running: kept in its `avro` layer, the request in the
+registry's `request/done`; its runtime started again, the type held
+after; asked again, nothing requested. It proves the request against
+the real registry and the type kept across a restart, not a live
+runtime's pass (the runtime module's test, `request-type.test.js`,
+covers that).
