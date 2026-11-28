@@ -23,3 +23,9 @@ its info and its service, and no other protocol:
   hooks (`runtime/hooks/`): at `boot`, `help`, `info`, `runtime` and
   `service` activated; its `commission`, `service/initialise` then
   `service/start`; at `initialise`, its info extracted.
+
+## Its registry link
+
+`avro/registry/link.json`, of this package's type `link`: `{ "uri":
+"local/avro-registry" }`, its setup's, laid in when this package is the
+one deployed (as runtime config: from the last package of a list only).

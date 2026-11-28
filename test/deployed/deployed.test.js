@@ -56,6 +56,9 @@ test('the package deployed by a boot of the test\'s own: its avro layer laid in 
     t.alike(JSON.parse((await mine.read('/avro/.layer.json')).toString()).mode, 'non-atomic', 'its config laid in with it: a cache, this machine\'s')
     t.absent(existsSync(join(child, 'avro')), 'no folder of it on disk: read from its repository')
     for (const [name, dir] of [['the boot mrepo', boot], ['the schema registry', registry]]) t.alike(Object.keys(await held(repoOf(dir))).sort(), ESSENTIAL.map(n => `/avro/types/${ME}/${n}.avsc`), `${name}: the same three, as every mrepo this package is in`)
+    // the link to the schema registry: its package's setup, from the package that defines the mrepo; the registry's package carries none
+    const linkOf = async dir => repoOf(dir).read('/avro/registry/link.json').then(b => JSON.parse(b.toString()), () => null)
+    t.alike([await linkOf(child), await linkOf(boot), await linkOf(registry)], [{ uri: 'local/avro-registry' }, { uri: 'local/avro-registry' }, null], 'the link to the registry in its avro layer: the child\'s (this package defining it), the boot mrepo\'s; the registry none')
 
     // a request through its runtime, checked by its own layer
     const s = await ask({ repo: child, op: 'status' })
