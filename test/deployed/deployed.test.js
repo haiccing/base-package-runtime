@@ -10,13 +10,14 @@
 import test from '../../modules/node_modules/brittle/index.js'
 import process from '../../modules/node_modules/bare-process/index.js'
 import { spawnSync } from '../../modules/node_modules/bare-subprocess/index.js'
-import fs, { mkdtempSync, rmSync, readFileSync, existsSync } from '../../modules/node_modules/bare-fs/index.js'
+import fs, { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync, existsSync } from '../../modules/node_modules/bare-fs/index.js'
 import { join, dirname, resolve } from '../../modules/node_modules/bare-path/index.js'
 import os, { tmpdir } from '../../modules/node_modules/bare-os/index.js'
 import { fileURLToPath } from '../../modules/node_modules/bare-url/index.js'
-import { openRepo, p2pgitBackend } from '../../modules/pear-full-square/mycelium-git/index.js'
+import { openRepo, p2pgitBackend, writer } from '../../modules/pear-full-square/mycelium-git/index.js'
+import Bundle from '../../modules/node_modules/bare-bundle/index.js'
 import { asked, drop, nameOf, layer } from '../../modules/pear-full-square/mrepo-base-request/index.js'
-import { ask, viewOf } from '../../modules/pear-full-square/mrepo-base-runtime/index.js'
+import { ask, viewOf, start, typesOf, requestTypes } from '../../modules/pear-full-square/mrepo-base-runtime/index.js'
 
 const pkg = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms))
@@ -83,5 +84,61 @@ test('the package deployed by a boot of the test\'s own: its avro layer laid in 
       t.absent(alive(s.pid), `nothing left running: ${d.slice(work.length + 1)}`)
     }
     rmSync(work, { recursive: true, force: true })
+  }
+})
+
+test('a type requested of the real schema registry: a fixture package\'s type in the sources, held by the registry; requested through the child\'s link, kept in its avro layer, in the registry\'s request log; held across a restart; held, not requested again', { timeout: 240000, skip: !have }, async (t) => {
+  const work = mkdtempSync(join(tmpdir(), 'runtime-request-type-'))
+  const extra = mkdtempSync(join(tmpdir(), 'runtime-fixture-'))
+  const boot = viewOf(work, 'boot')
+  const child = viewOf(work, 'local/rt')
+  const registry = viewOf(work, 'local/avro-registry')
+  const NOTE = { type: 'record', name: 'haiccing.testFixture.note', doc: 'A note, the test\'s own.', fields: [{ name: 'text', type: 'string', doc: 'what it says' }] }
+  try {
+    // a fixture package in a second sources folder: its type only, never placed
+    const b = new Bundle()
+    b.write('/types/note.avsc', Buffer.from(JSON.stringify(NOTE)))
+    mkdirSync(join(extra, 'haiccing'), { recursive: true })
+    writeFileSync(join(extra, 'haiccing', 'test-fixture.bundle'), b.toBuffer())
+    writeFileSync(join(extra, 'haiccing', 'manifest.json'), JSON.stringify({ packages: { 'haiccing/test-fixture': { file: 'haiccing/test-fixture.bundle' } } }))
+    const r = spawnSync(os.execPath(), [BOOT, `--work=${work}`, `--sources=folder:${SOURCES}`, `--sources=folder:${extra}`], { stdio: ['ignore', 'pipe', 'pipe'] })
+    t.is(r.status, 0, `the boot, from both sources folders: done ${r.stderr.toString()}`)
+    const repoOf = dir => openRepo(p2pgitBackend(join(dir, '.git'), { fs }))
+    const typed = async (dir, uri, line, tries = 900) => {
+      const offset = drop(dir, uri, asked(line, { from: 'terminal', to: uri, reply: '/haicc/terminal' }))
+      let v = null
+      for (let i = 0; i < tries && !v; i++) { v = await layer({ repo: repoOf(dir) }, 'outbox').read(nameOf(offset)).then(x => x.value, () => null); if (!v) await wait(100) }
+      return v?.returned ?? null
+    }
+    const listed = await typed(boot, 'local/boot', 'haicc avro-registry avro-registry/types')
+    t.ok(listed?.message.split('\n').includes('haiccing/test-fixture/note'), 'the registry holds the fixture\'s type, from the sources')
+    t.is((await typed(boot, 'local/boot', `boot/deploy rt ${ME}`))?.status, 'done', 'the child deployed')
+    // the child's runtime stopped, its repository opened here, the request made as its runtime makes it
+    const s = await ask({ repo: child, op: 'status' })
+    await ask({ repo: child, op: 'stop' })
+    for (let i = 0; i < 100 && alive(s.pid); i++) await wait(100)
+    const backend = p2pgitBackend(join(child, '.git'), { fs })
+    const ctx = { work, dir: child, name: 'rt', uri: 'local/rt', backend, repo: openRepo(backend), writer: writer(backend) }
+    ctx.types = await typesOf(ctx.repo)
+    t.alike(await requestTypes(ctx, ['haiccing/test-fixture/note']), ['haiccing/test-fixture/note'], 'requested through its link, of the registry running')
+    t.alike(JSON.parse((await ctx.repo.read('/avro/types/haiccing/test-fixture/note.avsc')).toString()), NOTE, 'kept in its avro layer, its schema as the registry holds it')
+    const asks = async () => { const d = layer({ repo: repoOf(registry) }, 'request/done'); const out = []; for (const n of await d.list()) { const v = (await d.read(n)).value; if (v.from === 'local/rt' && v.form?.action === 'get') out.push(v.returned.status) } return out }
+    t.alike(await asks(), ['done'], 'in the registry\'s request log: one get from the child, done')
+    // started again: held across the restart; held, not requested again
+    const back = await start({ repo: child })
+    t.ok(back?.pid, 'its runtime started again')
+    const again = { ...ctx, repo: repoOf(child) }
+    again.types = await typesOf(again.repo)
+    t.alike([again.types.held.includes('haiccing/test-fixture/note'), await requestTypes(again, ['haiccing/test-fixture/note']), await asks()], [true, [], ['done']], 'held after the restart; asked again: nothing requested')
+  } finally {
+    for (const d of [child, registry, boot]) {
+      const st = await ask({ repo: d, op: 'status' }).catch(() => null)
+      if (!st?.pid) continue
+      await ask({ repo: d, op: 'stop' }).catch(() => null)
+      for (let i = 0; i < 100 && alive(st.pid); i++) await wait(100)
+      if (alive(st.pid)) { try { os.kill(st.pid, 'SIGTERM') } catch {} }
+      t.absent(alive(st.pid), `nothing left running: ${d.slice(work.length + 1)}`)
+    }
+    for (const f of [work, extra]) rmSync(f, { recursive: true, force: true })
   }
 })
