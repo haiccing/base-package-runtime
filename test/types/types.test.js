@@ -74,6 +74,13 @@ test('a request on its way, as plain JSON: as it arrives, done, failed; the same
     t.alike(plain(readAs(request, request, r)), r, `${what}: through AVRO and back, the same structure`)
   }
   t.alike(valid(request, { command: 'crud/read swarms' }), { valid: true }, 'the line alone: a request')
+  // waiting: a command sent on, for an answer in a linked mrepo's outbox folder; a job's, no folder (its output queued by the runtime)
+  const sentOn = { ...ARRIVED, form: FORM, processing: { ...PROCESSED, waiting: { at: 'host', folder: 'mrepos/local/host', offset: 1795482773436, resume: false }, sent: { at: 'host', mrepo: 'local/host', offset: 1795482773436 } } }
+  const job = { ...ARRIVED, form: FORM, processing: { ...PROCESSED, waiting: { at: '.', offset: 1795482773437, resume: true } } }
+  t.alike(valid(request, sentOn), { valid: true }, 'waiting for a command sent on: the folder it waits on')
+  t.alike(plain(readAs(request, request, sentOn)), sentOn, 'through AVRO and back, the same')
+  t.alike(valid(request, job), { valid: true }, 'waiting for a job: no folder')
+  t.alike(plain(readAs(request, request, job)).processing.waiting, { at: '.', folder: null, offset: 1795482773437, resume: true }, 'through AVRO and back: its folder none, from its default')
   t.alike(plain(readAs(request, request, { command: 'crud/read swarms' })), { ...ARRIVED, from: null, to: null, reply: null }, 'what is left out, from its default')
   t.alike(valid(request, { ...DONE, returned: { message: 'no status' } }).problems.map(p => p.at), ['returned/status'], 'a returned with no status: not one, the place said')
   t.alike(valid(request, { ...DONE, form: { ...FORM, args: [1] } }).problems.map(p => p.at), ['form/args/0'], 'an argument that is no text: not one, the place said')
@@ -159,7 +166,7 @@ test('what a runtime checks by: the package\'s three essential types in an mrepo
     t.is(types.type('haiccing/base-package-runtime/request').name, request.name, 'the request, by its URI; the attachment it names made with it')
     t.alike(types.valid('haiccing/base-package-runtime/request', DONE), { valid: true }, 'a request checked by the mrepo\'s own layer')
     t.alike(types.valid('haiccing/base-package-runtime/request', { ...DONE, output: 1 }).valid, false, 'strictly')
-    t.alike(types.valid('haiccing/base-package-runtime/record', { topic: '/local/host/inbox', key: null, offset: 1, timestamp: '2026-11-26T10:00:00.000Z', headers: {} }), { valid: true }, 'the record, by its URI')
+    t.alike(types.valid('haiccing/base-package-runtime/record', { topic: '/haicc/inbox', key: null, offset: 1, timestamp: '2026-11-26T10:00:00.000Z', headers: {} }), { valid: true }, 'the record, by its URI')
     t.exception(() => types.type('haiccing/base-package-crud/node'), /type not held: haiccing\/base-package-crud\/node/, 'a type of another package: not held, refused, said')
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })

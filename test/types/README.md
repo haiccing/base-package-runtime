@@ -17,7 +17,8 @@ modules' functions that make and read a request checked against them.
   typed, who asked), done, failed: valid as the request; through AVRO
   and back, the same structure; what is left out, from its default; a
   returned without a status, an argument that is no text, a log entry
-  of today's shape: not valid.
+  of today's shape: not valid. Waiting: for a command sent on, the
+  folder it waits on; for a job, no folder (none, from its default).
 - **What the request module makes**: a request asked, understood,
   noted and measured, returned done or failed, a form filled in
   (`mrepo-base-request`, `lib/request.js`): each valid as the type,

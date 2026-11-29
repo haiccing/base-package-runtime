@@ -307,17 +307,21 @@
               {
                 "type": "record",
                 "name": "haiccing.basePackageRuntime.requestWaiting",
-                "doc": "What a request waits for: a request it became, elsewhere",
+                "doc": "What a request waits for: a request it became, a subrequest: a command sent on to another mrepo, or a job's, here",
                 "fields": [
                   {
                     "name": "at",
                     "type": "string",
-                    "doc": "the position it was sent on at"
+                    "doc": "the position it was sent on at; a job's: ."
                   },
                   {
                     "name": "folder",
-                    "type": "string",
-                    "doc": "where the answer arrives"
+                    "type": [
+                      "null",
+                      "string"
+                    ],
+                    "default": null,
+                    "doc": "the folder of the mrepo whose outbox the answer arrives in (a command sent on); none: a job's, its output queued here by the runtime"
                   },
                   {
                     "name": "offset",

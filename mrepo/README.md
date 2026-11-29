@@ -3,7 +3,8 @@
 The runtime's part of every mrepo's structure, laid in when an mrepo is deployed: its layers.
 
 - **The layers** every mrepo has: `main`, `runtime`, `packages`,
-  `protocols`, the boxes, the request layers, `xpath/log` and `avro`.
+  `protocols`, the boxes (the `haicc` plane's, `haicc/inbox` and
+  `haicc/outbox`), the request layers, `xpath/log` and `avro`.
 - **The `protocols` layer**: the active protocols, one file each.
 - **The `avro` layer**, the three essential types in it
   (`avro/types/haiccing/base-package-runtime/`): what a runtime checks

@@ -32,6 +32,10 @@ JS and in JSON: every field of a concrete type, no any
 - **Inside `request`**: `requestForm`, `requestFlags`, `requestProcessing`, `logEntry`,
   `requestMetrics`, `requestChange`, `requestWaiting`, `requestSent`,
   `requestContinuation`, `requestReturned`, each named here.
+- **What a request waits for** (`requestWaiting`): a subrequest, its
+  offset; a command sent on names the folder of the mrepo whose outbox
+  the answer arrives in (`folder`); a job's has none (`folder` null, its
+  default): its output is queued by the runtime under the parent.
 - **A form's `uri` is a chain, not one string** (the human, 2026-11-26:
   "to avoid having to parse repeatedly. On our platform URIs cross many
   boundaries and the current root moves a lot. Because we do forward
@@ -49,6 +53,6 @@ JS and in JSON: every field of a concrete type, no any
   (`base-docs-vision`, "Type system").
 - **Written with**: the request protocol's pass, the execute protocol
   and the runtime write them (JSON documents in the request layers, the
-  inbox and the outbox); the inbox checks a record and its request by
+  inbox and the outbox, `haicc/inbox` and `haicc/outbox`); the inbox checks a record and its request by
   them, in the mrepo's own `avro` layer, strict. The package's `start` test
   is the proof: a request in, the same out.
