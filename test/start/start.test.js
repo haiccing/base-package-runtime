@@ -13,7 +13,7 @@ import { join, dirname } from '../../modules/node_modules/bare-path/index.js'
 import os, { tmpdir } from '../../modules/node_modules/bare-os/index.js'
 import { fileURLToPath } from '../../modules/node_modules/bare-url/index.js'
 import { openRepo, writer, p2pgitBackend } from '../../modules/pear-full-square/mycelium-git/index.js'
-import { asked, drop, nameOf, layer, gitdirOf, viewOf, NONE } from '../../modules/pear-full-square/mrepo-base-request/index.js'
+import { asked, drop, nameOf, layer, gitdirOf, viewOf, NONE, INBOX_LAYER, OUTBOX_LAYER, OUTBOX } from '../../modules/pear-full-square/mrepo-base-request/index.js'
 import { ask, booted, whyFailed } from '../../modules/pear-full-square/mrepo-base-runtime/index.js'
 
 const pkg = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
@@ -32,10 +32,10 @@ async function mrepo (work, { hook = null, avro = true } = {}) {
   const backend = p2pgitBackend(gitdir, { fs })
   await backend.init()
   const w = writer(backend)
-  for (const l of ['main', 'runtime', 'protocols', 'inbox', 'outbox', 'request/pending/default', 'request/execute', 'request/done']) await w.createLayer(l, `Create ${l}`, { author })
+  for (const l of ['main', 'runtime', 'protocols', INBOX_LAYER, OUTBOX_LAYER, 'request/pending/default', 'request/execute', 'request/done']) await w.createLayer(l, `Create ${l}`, { author })
   // each layer's own config, the package's (mrepo/<layer>/.layer.json): a
   // streaming layer's structure declared there
-  for (const l of ['inbox', 'outbox', 'request/done']) {
+  for (const l of [INBOX_LAYER, OUTBOX_LAYER, 'request/done']) {
     const c = await w.change(l)
     await c.put('/.layer.json', readFileSync(join(pkg, 'mrepo', l, '.layer.json')))
     await c.commit('Its config', { author })
@@ -45,7 +45,7 @@ async function mrepo (work, { hook = null, avro = true } = {}) {
     await r.put('/hooks/boot.haicc', Buffer.from(hook))
     await r.commit('Its boot hook file', { author })
   }
-  mkdirSync(join(viewOf(work, 'test'), 'inbox'), { recursive: true })
+  mkdirSync(join(viewOf(work, 'test'), INBOX_LAYER), { recursive: true })
   writeFileSync(join(work, 'mrepo.json'), JSON.stringify({ storage: 'filesystem', name: 'test' }))
   // its avro layer, as the package's structure gives it (mrepo/avro): its
   // config and the three essential types, what the runtime checks by
@@ -62,10 +62,10 @@ async function mrepo (work, { hook = null, avro = true } = {}) {
 // A request dropped in its inbox as anyone drops one, the line as typed;
 // its record back from the outbox, under the offset it arrived with.
 async function send (work, backend, line, more = {}) {
-  const offset = drop(viewOf(work, 'test'), 'test', { ...asked(line, { from: 'terminal', to: 'test', reply: '/terminal' }), ...more })
+  const offset = drop(viewOf(work, 'test'), { ...asked(line, { from: 'terminal', to: 'test', reply: '/terminal' }), ...more })
   const repo = openRepo(backend)
   for (let i = 0; i < 100; i++) {
-    const back = await layer({ repo: repo }, 'outbox').read(nameOf(offset)).then(r => r, () => null)
+    const back = await layer({ repo: repo }, OUTBOX_LAYER).read(nameOf(offset)).then(r => r, () => null)
     if (back) return { offset, back }
     await wait(100)
   }
@@ -101,7 +101,7 @@ test('the runtime: started, answering, stopped', { timeout: 60000 }, async (t) =
     // returned failed: nothing is active by default, said in words.
     const line = 'runtime/run . packages/haiccing/x/test/validate --flags log=debug'
     const { offset, back } = await send(work, backend, line)
-    t.alike([back.topic, back.key, back.offset, back.headers], ['/outbox', null, offset, {}], 'back in its outbox: a record around it, under the offset it arrived with')
+    t.alike([back.topic, back.key, back.offset, back.headers], [OUTBOX, null, offset, {}], 'back in its outbox: a record around it, its topic the plane\'s outbox (/haicc/outbox), under the offset it arrived with')
     t.alike(back.value, {
       command: line,
       from: 'terminal',

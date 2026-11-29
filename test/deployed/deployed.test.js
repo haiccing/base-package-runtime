@@ -16,7 +16,7 @@ import os, { tmpdir } from '../../modules/node_modules/bare-os/index.js'
 import { fileURLToPath } from '../../modules/node_modules/bare-url/index.js'
 import { openRepo, p2pgitBackend, writer } from '../../modules/pear-full-square/mycelium-git/index.js'
 import Bundle from '../../modules/node_modules/bare-bundle/index.js'
-import { asked, drop, nameOf, layer } from '../../modules/pear-full-square/mrepo-base-request/index.js'
+import { asked, drop, nameOf, layer, OUTBOX_LAYER } from '../../modules/pear-full-square/mrepo-base-request/index.js'
 import { ask, viewOf, start, typesOf, requestTypes } from '../../modules/pear-full-square/mrepo-base-runtime/index.js'
 
 const pkg = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
@@ -40,9 +40,9 @@ test('the package deployed by a boot of the test\'s own: its avro layer laid in 
     // A request as the haicc command drops one, into an mrepo's inbox; its
     // answer read from that mrepo's outbox under its offset.
     const typed = async (dir, uri, line, more = {}, tries = 900) => {
-      const offset = drop(dir, uri, { ...asked(line, { from: 'terminal', to: uri, reply: '/haicc/terminal' }), ...more })
+      const offset = drop(dir, { ...asked(line, { from: 'terminal', to: uri, reply: '/haicc/terminal' }), ...more })
       let v = null
-      for (let i = 0; i < tries && !v; i++) { v = await layer({ repo: repoOf(dir) }, 'outbox').read(nameOf(offset)).then(x => x.value, () => null); if (!v) await wait(100) }
+      for (let i = 0; i < tries && !v; i++) { v = await layer({ repo: repoOf(dir) }, OUTBOX_LAYER).read(nameOf(offset)).then(x => x.value, () => null); if (!v) await wait(100) }
       return v?.returned ?? null
     }
     const deployed = await typed(boot, 'local/boot', `boot/deploy rt ${ME}`)
@@ -105,9 +105,9 @@ test('a type requested of the real schema registry: a fixture package\'s type in
     t.is(r.status, 0, `the boot, from both sources folders: done ${r.stderr.toString()}`)
     const repoOf = dir => openRepo(p2pgitBackend(join(dir, '.git'), { fs }))
     const typed = async (dir, uri, line, tries = 900) => {
-      const offset = drop(dir, uri, asked(line, { from: 'terminal', to: uri, reply: '/haicc/terminal' }))
+      const offset = drop(dir, asked(line, { from: 'terminal', to: uri, reply: '/haicc/terminal' }))
       let v = null
-      for (let i = 0; i < tries && !v; i++) { v = await layer({ repo: repoOf(dir) }, 'outbox').read(nameOf(offset)).then(x => x.value, () => null); if (!v) await wait(100) }
+      for (let i = 0; i < tries && !v; i++) { v = await layer({ repo: repoOf(dir) }, OUTBOX_LAYER).read(nameOf(offset)).then(x => x.value, () => null); if (!v) await wait(100) }
       return v?.returned ?? null
     }
     const listed = await typed(boot, 'local/boot', 'haicc avro-registry avro-registry/types')
