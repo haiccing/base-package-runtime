@@ -3,13 +3,11 @@
 The package's core types checked with the engine, and examples of a request against them.
 
 The types are in [types/](../../types/): the record, `json` and its
-subtype `value-type/json`, the request, the attachment, the link, the
-variant, the identity, the script and its declared variant
-`hook/script`. No runtime is started here: the types are
-declared, the modules' functions that make and read a request checked
-against them at build time, by compatibility (`base-docs-avro`, "Build
-time and runtime apart": a structure fixed in code is checked against
-its declared type in the tests, no schema held for it at runtime).
+subtype `value-type/json`, the request, the attachment, the link and
+the links' index, the variant, the identity, the script and its declared
+variant `hook/script`, the hooks. No runtime is started here: the
+modules' functions checked against the types at build time, by
+compatibility (`base-docs-avro`, "Build time and runtime apart").
 
 ## What it checks
 
@@ -24,9 +22,20 @@ its declared type in the tests, no schema held for it at runtime).
 - **The variants its structure lays**: `mrepo/avro/variants/`, the
   three request topics (`haicc/inbox`, `haicc/outbox`, `request/done`),
   `haiccing/base-package-runtime/request/record`; the runtime layer's
-  identity, service state and hooks; none for `request/pending/default`
-  nor `request/execute`; each compatible with the variant type; no
-  `mrepo/avro/types/`, nothing preloaded.
+  identity, service state and hooks; the active protocols, the packages
+  manifest, the links' index, the types held, the registry link; none
+  for `request/pending/default` nor `request/execute`; each compatible
+  with the variant type; no `mrepo/avro/types/`, nothing preloaded.
+- **The hooks**: the request module's `hooksRecord` compatible with
+  `hooks/record`, its value the hooks; the hook files its structure
+  lays.
+- **The links**: the index it lays (`mrepo/links/first.json`, its
+  registry link) and what a deploy writes by `relink`
+  (`mrepo-base-xpath`), each compatible with `link-index/record`, its
+  value valid strictly; the registry link it lays
+  (`mrepo/avro/registry/link/first.json`) a laid record of `link`; a
+  link of its URI alone valid; each of the link's fields its reader
+  named.
 - **The laid first record** (`mrepo/runtime/service-state/first.json`):
   as a container only, compatible with the record, its offset null, its
   value's type the service package's; its value against that type where
@@ -58,8 +67,9 @@ its declared type in the tests, no schema held for it at runtime).
   header any JSON value, `valueType` naming the value's type; a record
   carrying a request a composition, named from the type it carries, the
   core name last (`haiccing/base-package-runtime/request/record`;
-  `base-docs-avro`, "Names"); the base reads it, its headers with it, its
-  value skipped; the request out of it whole.
+  `base-docs-avro`, "Names"), its value `["null", T]`: a tombstone
+  valid; the base reads it, its headers with it, its value skipped; the
+  request out of it whole.
 - **An attachment**, the wrapper: a text by one of AVRO's own types and
   a record by a package's type, each its content as bytes by the type it
   names, valid as the one attachment type and read back as the value;

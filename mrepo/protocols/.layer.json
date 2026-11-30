@@ -1,4 +1,4 @@
 {
   "mode": "atomic",
-  "description": "Protocols: the config of each protocol the mrepo offers, recorded by its runtime as it starts."
+  "description": "Protocols: one topic, the active protocols, the document of their configs by name, written by protocol/activate and protocol/deactivate."
 }

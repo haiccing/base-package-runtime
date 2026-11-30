@@ -1,0 +1,12 @@
+{
+  "type": "record",
+  "name": "haiccing.basePackageRuntime.linkIndex",
+  "doc": "The links' index, the value of an mrepo's links layer's one topic (/links): every link of the mrepo with its mount point, full coverage, a named record of one field holding the array (is-like the array). Laid by the package that defines the mrepo (its setup's links, the registry link among them), a deploy's link added and a teardown's removed by the helper (relink), each a new record",
+  "fields": [
+    {
+      "name": "links",
+      "type": { "type": "array", "items": "haiccing.basePackageRuntime.link" },
+      "doc": "every link of the mrepo, each with its mount point (mount)"
+    }
+  ]
+}

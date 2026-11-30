@@ -1,0 +1,4 @@
+{
+  "mode": "atomic",
+  "description": "The links: one topic, the index, every link of this mrepo with its mount point (a deploy's in main, the schema registry's in the avro layer): what this machine knows of each. For the mrepo's own use."
+}

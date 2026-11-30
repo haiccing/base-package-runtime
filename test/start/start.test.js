@@ -13,7 +13,8 @@ import { join, dirname } from '../../modules/node_modules/bare-path/index.js'
 import os, { tmpdir } from '../../modules/node_modules/bare-os/index.js'
 import { fileURLToPath } from '../../modules/node_modules/bare-url/index.js'
 import { openRepo, writer, p2pgitBackend } from '../../modules/pear-full-square/mycelium-git/index.js'
-import { asked, drop, nameOf, layer, gitdirOf, viewOf, NONE, INBOX_LAYER, OUTBOX_LAYER, OUTBOX } from '../../modules/pear-full-square/mrepo-base-request/index.js'
+import { asked, drop, layer, gitdirOf, viewOf, hooksRecord, NONE, INBOX_LAYER, OUTBOX_LAYER, OUTBOX } from '../../modules/pear-full-square/mrepo-base-request/index.js'
+import { nameOf, pathOf } from '../../modules/pear-full-square/mycelium-topic-folder/index.js'
 import { ask, booted, whyFailed } from '../../modules/pear-full-square/mrepo-base-runtime/index.js'
 
 const pkg = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
@@ -24,7 +25,8 @@ const author = { name: 'test', email: 'test@localhost' }
 // An mrepo from the runtime package's part of the structure alone: its
 // layers, no package linked, nothing preloaded. No boot hook: the package's
 // own (mrepo/runtime/hooks/boot.haicc) activates protocols of packages that
-// are not linked here. hook: a boot hook file's text, for the test of one;
+// are not linked here. hook: a boot hook's text, for the test of one (its
+// hooks record, as it is laid);
 // avro: false, without its avro layer.
 async function mrepo (work, { hook = null, avro = true } = {}) {
   const gitdir = gitdirOf(work, 'test')
@@ -42,8 +44,8 @@ async function mrepo (work, { hook = null, avro = true } = {}) {
   }
   if (hook !== null) {
     const r = await w.change('runtime')
-    await r.put('/hooks/boot.haicc', Buffer.from(hook))
-    await r.commit('Its boot hook file', { author })
+    await r.put(pathOf('/hooks', 1762732800000), Buffer.from(JSON.stringify(hooksRecord({ boot: hook }, 1762732800000))))
+    await r.commit('Its hooks, a boot hook', { author })
   }
   mkdirSync(join(viewOf(work, 'test'), INBOX_LAYER), { recursive: true })
   writeFileSync(join(work, 'mrepo.json'), JSON.stringify({ storage: 'filesystem', name: 'test' }))
@@ -53,7 +55,7 @@ async function mrepo (work, { hook = null, avro = true } = {}) {
   await w.createLayer('avro', 'Create avro', { author })
   const a = await w.change('avro')
   await a.put('/.layer.json', readFileSync(join(pkg, 'mrepo', 'avro', '.layer.json')))
-  for (const p of ['haicc/inbox', 'haicc/outbox', 'request/done', 'runtime/identity', 'runtime/service-state', 'runtime/hooks']) await a.put(`/variants/${p}.json`, readFileSync(join(pkg, 'mrepo', 'avro', 'variants', `${p}.json`)))
+  for (const p of ['haicc/inbox', 'haicc/outbox', 'request/done', 'runtime/identity', 'runtime/service-state', 'runtime/hooks', 'protocols', 'packages/manifest', 'links', 'avro/types', 'avro/registry/link']) await a.put(`/variants/${p}.json`, readFileSync(join(pkg, 'mrepo', 'avro', 'variants', `${p}.json`)))
   await a.commit('Its variants', { author })
   return backend
 }
@@ -95,9 +97,10 @@ test('the runtime: started, answering, stopped', { timeout: 60000 }, async (t) =
     t.alike(done.map(r => r.command), ['protocol/activate . protocol'], 'the runtime\'s own: a request of its own, done')
     t.ok(done.every(r => r.returned.status === 'failed' && /^Refused, nothing run\.\nno protocol: protocol \(/.test(r.returned.message)), 'not possible here: no package linked, said')
     t.alike(done.map(r => [r.from, r.to, r.reply, r.number]), [['test', 'test', null, 1]], 'the mrepo\'s own: from and to itself, nobody waiting; queued, its number the first')
-    t.alike(await repo.select('/protocols/*'), [], 'so nothing is active')
+    t.alike(await repo.select('/protocols/*'), [], 'so nothing is recorded active')
     // The proof. Through its inbox: a request in, the same request out,
-    // returned failed: nothing is active by default, said in words.
+    // returned failed: nothing gates on activation (no gate for now), so it
+    // runs, and fails as it runs: no such package here, said in words.
     const line = 'runtime/run . packages/haiccing/x/test/validate --flags log=debug'
     const { offset, back } = await send(work, backend, line)
     t.alike([back.topic, back.key, back.offset, back.headers], [OUTBOX, null, offset, { valueType: 'haiccing/base-package-runtime/request' }], 'back in its outbox: a record around it, its topic the plane\'s outbox (/haicc/outbox), under the offset it arrived with, its headers naming its value\'s type')
@@ -110,17 +113,18 @@ test('the runtime: started, answering, stopped', { timeout: 60000 }, async (t) =
       parent: null,
       sent: null,
       form: { protocol: 'runtime', action: 'run', uri: ['main', '.'], args: ['packages/haiccing/x/test/validate'], flags: { ...NONE, log: 'debug' } },
-      processing: { log: [], metrics: back.value.processing.metrics, changed: [], waiting: null, continuation: null },
-      returned: { status: 'failed', message: 'Refused, nothing run.\nnot now: runtime run (runtime is not active)', attachments: [] }
-    }, 'the same request: its line as typed, who asked; its number, given as it was queued (the runtime\'s own the first); its form as understood, its flags each its type; returned failed, why said: loaded, not active')
-    t.alike(back.value.processing.log, [], 'refused: nothing run, nothing in its log; why is what is returned, said once')
+      processing: { log: back.value.processing.log, metrics: back.value.processing.metrics, changed: [], waiting: null, continuation: null },
+      returned: { status: 'failed', message: back.value.returned.message, attachments: [] }
+    }, 'the same request: its line as typed, who asked; its number, given as it was queued (the runtime\'s own the first); its form as understood, its flags each its type; returned failed')
+    t.is(back.value.returned.message.split('\n').slice(0, 2).join('\n'), 'Failed, nothing of it kept.\nnot a package of this mrepo: haiccing/x', 'run, nothing of activation asked: it failed as it ran, why said')
+    t.alike(back.value.processing.log.map(e => [e.level, e.event]), [['error', 'request.failed']], 'what stopped it in its log')
     t.alike(Object.keys(back.value.processing.metrics), ['ms', 'reads', 'selects', 'puts', 'removes', 'commits'], 'and its metrics')
     const kept = await layer({ repo }, 'request/done').read(nameOf(offset))
     t.alike([kept.topic, kept.offset, kept.value], ['/request/done', offset, back.value], 'the same in request/done')
-    t.is((await send(work, backend, 'crud/read .')).back.value.returned.message, 'Refused, nothing run.\nno protocol: crud ()', 'a protocol it does not have: refused at the door, said with the active ones (none)')
-    t.is((await send(work, backend, 'runtime/run . x --flags nope')).back.value.returned.message, 'Not run: its flags.\nno flag: nope (container, feedback, help, layer, log, physical)', 'a flag there is none of: not run, said')
+    t.is((await send(work, backend, 'crud/read .')).back.value.returned.message, 'Refused, nothing run.\nno protocol: crud (runtime)', 'a protocol it does not have: refused at the door, said with those loaded')
+    t.is((await send(work, backend, 'runtime/run . x --flags nope')).back.value.returned.message, 'Not run: its flags.\nno flag: nope (layer, log, physical)', 'a flag there is none of: not run, said')
     // no type checked at the inbox: internal is trusted
-    t.is((await send(work, backend, 'runtime/run . x', { more: 1 })).back.value.returned.message, 'Refused, nothing run.\nnot now: runtime run (runtime is not active)', 'a field its type does not have: taken in all the same, checked against its API alone')
+    t.is((await send(work, backend, 'runtime/run . x', { more: 1 })).back.value.returned.message.split('\n')[1], 'not a package\'s entry: x (packages/<org>/<package>/<target>)', 'a field its type does not have: taken in all the same, checked against its API alone, run')
     t.ok((await ask({ work, op: 'stop' }))?.stopping, 'asked to stop')
     for (let i = 0; i < 100 && alive(child.pid); i++) await wait(100)
     t.absent(alive(child.pid), 'its process ended')
@@ -130,18 +134,18 @@ test('the runtime: started, answering, stopped', { timeout: 60000 }, async (t) =
 test('its boot hook failing: the runtime bails out: nothing taken in, why said beside its repository, its process ended, exit 1', { timeout: 60000 }, async (t) => {
   const work = mkdtempSync(join(tmpdir(), 'runtime-bail-'))
   try {
-    const backend = await mrepo(work, { hook: '# boot\nprotocol/activate . help\nprotocol/activate . info\n' })
+    const backend = await mrepo(work, { hook: '# boot\nprotocol/activate . info\nprotocol/activate . service\n' })
     const entry = process.env.RUNTIME || join(pkg, 'run.js')
     const child = spawn(os.execPath(), [entry, `--work=${work}`], { stdio: 'ignore' })
     const code = await new Promise(resolve => child.on('exit', resolve))
     t.is(code, 1, 'its process ended by itself, exit 1')
     t.is(await ask({ work, op: 'status' }), null, 'no runtime answering')
     const why = whyFailed({ repo: viewOf(work, 'test') })
-    t.ok(/^line 2: protocol\/activate \. help: Refused, nothing run\.\nno protocol: protocol \(/.test(why), `why, in its folder (runtime.failed): the line that failed and what it said: ${why?.split('\n')[0]}`)
+    t.ok(/^line 2: protocol\/activate \. info: Refused, nothing run\.\nno protocol: protocol \(/.test(why), `why, in its folder (runtime.failed): the line that failed and what it said: ${why?.split('\n')[0]}`)
     const done = []
     const repo = openRepo(backend)
     for (const n of await layer({ repo }, 'request/done').list()) done.push((await layer({ repo }, 'request/done').read(n)).value.command)
-    t.alike(done.sort(), ['protocol/activate . help', 'protocol/activate . protocol'], 'its hook stopped at the line that failed: the next not run')
+    t.alike(done.sort(), ['protocol/activate . info', 'protocol/activate . protocol'], 'its hook stopped at the line that failed: the next not run')
     t.alike(await booted({ work }), { state: 'failed', error: why }, 'booted(), what waits on a boot hook: failed, with why')
   } finally { rmSync(work, { recursive: true, force: true }) }
 })
@@ -156,7 +160,7 @@ test('no types needed: a runtime on an mrepo with no avro layer takes a request 
     for (let i = 0; i < 100 && !s; i++) { s = await ask({ work, op: 'status' }); if (!s) await wait(100) }
     t.ok(s?.pid, 'running')
     const { back } = await send(work, backend, 'runtime/run . x')
-    t.alike(back?.value.returned, { status: 'failed', message: 'Refused, nothing run.\nnot now: runtime run (runtime is not active)', attachments: [] }, 'a request in: taken in, read and written by code made for it, checked against its API alone')
+    t.alike([back?.value.returned.status, back?.value.returned.message.split('\n')[1]], ['failed', 'not a package\'s entry: x (packages/<org>/<package>/<target>)'], 'a request in: taken in, read and written by code made for it, checked against its API alone, run')
     t.ok((await ask({ work, op: 'stop' }))?.stopping, 'asked to stop')
     for (let i = 0; i < 100 && alive(child.pid); i++) await wait(100)
     t.absent(alive(child.pid), 'its process ended')
