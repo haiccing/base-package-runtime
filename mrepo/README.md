@@ -6,24 +6,54 @@ The runtime's part of every mrepo's structure, laid in when an mrepo is deployed
   `protocols`, the boxes (the `haicc` plane's, `haicc/inbox` and
   `haicc/outbox`), the request layers, `xpath/log` and `avro`.
 - **The `protocols` layer**: the active protocols, one file each.
-- **The `avro` layer**, the three essential types in it
-  (`avro/types/haiccing/base-package-runtime/`): what a runtime checks
-  a record at its inbox by, there from the deploy; copies of this
-  package's `types/`, held equal by its `types` test.
+- **The `avro` layer**, its variants in it, no types (nothing
+  preloaded): below, "Its variants".
 
 ## Deployed alone
 
 Deployed as the target, the runtime package makes an mrepo with a runtime,
-its info and its service, and no other protocol:
+its info, its help, its protocol protocol and its service, and no other
+protocol:
 
 - **Its packages** (`packages/.layer.json`): the info protocol, the help
   protocol, the protocol protocol, the service protocol, and itself
   last.
 - **Its runtime config**, laid in only when this package is the one
-  deployed: its service state, `booted` (`runtime/service.json`); its
+  deployed: its service state's first record, `booted`
+  (`runtime/service-state/first.json`: a laid record, its `offset` null,
+  given as it is laid, its value of the service package's type
+  `service-state`, named in its headers); its
   hooks (`runtime/hooks/`): at `boot`, `help`, `info`, `runtime` and
   `service` activated; its `commission`, `service/initialise` then
   `service/start`; at `initialise`, its info extracted.
+
+## Its variants
+
+What is at each position its structure lays, named by its type's URI,
+each of this package's type `variant`, registered for code that does
+not know it; read by nothing at runtime. One level of composition, a
+contract one data structure with its metadata:
+
+- **The three request topics**, `avro/variants/haicc/inbox.json`,
+  `haicc/outbox.json`, `request/done.json`: `{ "type":
+  "haiccing/base-package-runtime/request/record" }`, a record carrying a
+  request (composed by the rule, not declared).
+- **The runtime layer's**: `runtime/identity.json`, `{ "type":
+  "haiccing/base-package-runtime/identity/record" }`;
+  `runtime/service-state.json`, `{ "type":
+  "haiccing/base-package-service/service-state/record" }` (the service
+  package's type: this package's list carries the service package);
+  `runtime/hooks.json`, `{ "type":
+  "haiccing/base-package-runtime/hook/script" }`, the hooks' folder, each
+  file a hook.
+- **None for `request/pending/default` nor `request/execute`**: folders,
+  no declared constraints.
+
+Laid in as any structure is, in every mrepo this package is in (the
+service state's in those with no service too: a known issue); this
+package declares their types, so its own list carries it. Checked by
+its `types` test against `variant`, by compatibility. No types laid in
+(`base-docs-avro`, "Build time and runtime apart").
 
 ## Its registry link
 

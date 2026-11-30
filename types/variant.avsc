@@ -1,0 +1,12 @@
+{
+  "type": "record",
+  "name": "haiccing.basePackageRuntime.variant",
+  "doc": "A variant names what is at its position: the structure of what is there, by its type's URI, registered in an mrepo's avro layer (avro/variants/<position>, the position as it is addressed) for code that does not know it. No fingerprint: within the family a type's URI names one schema",
+  "fields": [
+    {
+      "name": "type",
+      "type": "string",
+      "doc": "the URI of the type of what is at the position: a topic's records (haiccing/base-package-runtime/request/record at the request layers), a folder's files (haiccing/base-package-runtime/hook/script at runtime/hooks)"
+    }
+  ]
+}

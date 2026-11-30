@@ -1,0 +1,12 @@
+{
+  "type": "record",
+  "name": "haiccing.basePackageRuntime.script",
+  "doc": "A script: its text, a script file's bytes, lines of simple commands",
+  "fields": [
+    {
+      "name": "text",
+      "type": "string",
+      "doc": "its text"
+    }
+  ]
+}

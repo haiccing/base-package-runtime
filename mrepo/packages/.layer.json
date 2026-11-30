@@ -1,6 +1,6 @@
 {
   "mode": "replicated",
-  "description": "The packages this mrepo is made of, in deploy order: the info protocol, the help protocol, the protocol protocol, the runtime last (deployed as the target: an mrepo with a runtime, its info and its help, no other protocol).",
+  "description": "The packages this mrepo is made of, in deploy order: the info protocol, the help protocol, the protocol protocol, the service protocol, the runtime last (deployed as the target: an mrepo with a runtime, its info, its help, its protocol protocol and its service, no other protocol).",
   "packages": [
     "haiccing/base-package-info",
     "haiccing/base-package-help",

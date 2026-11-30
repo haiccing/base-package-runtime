@@ -1,0 +1,12 @@
+{
+  "type": "record",
+  "name": "haiccing.basePackageRuntime.identity",
+  "doc": "An mrepo's identity: its own unique URI, written at deploy as the first record of its runtime layer's identity topic (/runtime/identity)",
+  "fields": [
+    {
+      "name": "uri",
+      "type": "string",
+      "doc": "its unique URI, a path from its namespace down: local/host, swarm-1/peer-1"
+    }
+  ]
+}

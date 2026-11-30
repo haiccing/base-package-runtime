@@ -2,24 +2,58 @@
 
 The core types the runtime package declares, an AVRO schema each.
 
+## Links
+
+- [hook](hook/)
+- [value-type](value-type/)
+
+## Types
+
 | type | |
 |---|---|
-| `record.avsc` | `haiccing.basePackageRuntime.record`. The transport envelope, as Kafka's: where a record is and when; nothing of what its value means. |
+| `record.avsc` | `haiccing.basePackageRuntime.record`. A data container, not a data structure: where it is (`topic`, `offset`), when it was made (`timestamp`), its payload (`key`, `value`) described by its `headers`, a map of `json`. Its base holds no value. |
+| `json.avsc` | `haiccing.basePackageRuntime.json`. Any JSON value, the base of JSON encapsulated types: physically JSON, its content typed by a declared subtype of it, `<variant>/json`. A logical type (`json`, `mycelium-avro`) on a named record of one string: in JSON and memory the value itself, in AVRO's binary its JSON text. |
+| `value-type/json.avsc` | `haiccing.basePackageRuntime.valueType.json`, a declared subtype of `json` (`value-type/`): a declared type's internal URI, a JSON string (`"of": "avro/string"`). The header `valueType` is of it. |
 | `request.avsc` | `haiccing.basePackageRuntime.request`. A request, self-contained: what was asked and by whom, as understood, its processing, what is returned. |
 | `attachment.avsc` | `haiccing.basePackageRuntime.attachment`. Data that is an answer's product, a wrapper: what it is, its content's type by URI, its content as bytes, or where its value is. |
-| `link.avsc` | `haiccing.basePackageRuntime.link`. A link, the base: the unique URI of the mrepo it points to. The link to the schema registry in an mrepo's `avro` layer (`avro/registry/link.json`) is one; the registry's own variant when variants are built. |
+| `link.avsc` | `haiccing.basePackageRuntime.link`. A link, the base: the unique URI of the mrepo it points to. The link to the schema registry in an mrepo's `avro` layer (`avro/registry/link.json`) is one; the registry's own variant when it needs more than the base. |
+| `variant.avsc` | `haiccing.basePackageRuntime.variant`. A variant names what is at its position, by its type's URI, registered in an mrepo's `avro` layer (`avro/variants/<position>`) for code that does not know it. This package's structure lays every mrepo's (`mrepo/`). |
+| `identity.avsc` | `haiccing.basePackageRuntime.identity`. An mrepo's identity, `{ uri }`, its own unique URI: the value of its runtime layer's identity topic (`/runtime/identity`), written at deploy. |
+| `script.avsc` | `haiccing.basePackageRuntime.script`. A script, `{ text }`: its text, a script file's bytes. |
+| `hook/script.avsc` | `haiccing.basePackageRuntime.hook.script`, a declared variant of `script` (`hook/`): a hook, run by the runtime at a transition, each line its own request. |
 
-Each is the type's base schema, named `<org>.<package>.<name>` in data
-names, a `doc` on it and on every field. The same structure in AVRO, in
+Each is a type's schema, named by its URI in data names
+(`<org>.<package>.<name>`; a declared variant below its base's folder,
+`<org>.<package>.<variant>.<name>`), a `doc` on it and on every field. The same structure in AVRO, in
 JS and in JSON: every field of a concrete type, no any
-(`base-docs-avro`, "Data shapes").
+but `json`, an encapsulated type (`base-docs-avro`, "Data shapes").
 
 ## Design
 
-- **The record, a carrier whose base holds no value**: a stream's
-  record with its value is a variant of the base, its value the stream's
-  type (set by where it is). The base travels: the transport reads a
-  record and skips its value.
+- **The record, a data container naming its content's type** (the
+  human, 2026-11-30: "So Kafka record is defined as a data container,
+  not a data structure"): its base holds no value; a reader with the
+  base reads the container (`topic`, `offset`, `timestamp`, `headers`,
+  `valueType` among them), the value then by its type. A record with its
+  value of a known type is a composition, named by the rule, not
+  declared: `haiccing/base-package-runtime/request/record`, a record
+  carrying a request (`base-docs-avro`, "Names"). One level of
+  composition: variants within a structure by a union, later.
+- **The headers, a map of `json`**: a header's value a JSON value, of
+  the declared subtype of `json` its key names: the key the subtype's
+  variant name (the part of its URI before its core name `json`) in
+  data-name form, unique among the family's `json` subtypes. Today one,
+  `valueType`, of `value-type/json`: the value's type, a declared type's
+  internal URI (`"headers": { "valueType":
+  "haiccing/base-package-runtime/request" }`). The uniqueness of a key is
+  not checked (`base-docs-avro`, "Core types").
+- **JSON encapsulated types** (`json`, `value-type/json`): `json` a base
+  type, physically JSON, its content typed by a declared subtype, which
+  says what its value is and is what its handler is mapped by. The
+  record form keeps a subtype's name, so its fingerprint is its own; its
+  `of` (`value-type/json`: `avro/string`) is outside the contract form,
+  read by this package's `types` test, a `valueType` value read as
+  `avro/string`.
 - **The attachment, a wrapper, one fixed type** (the human, 2026-11-27:
   "a wrapper that gives the schema and the attachment itself as bytes,
   then no variant is necessary"): its content is AVRO's binary of the
@@ -59,11 +93,21 @@ JS and in JSON: every field of a concrete type, no any
   local root positions, often ending at a link to another mrepo. One
   type throughout: every part a relative URI. Functionality is registered at a root; a part
   carries no field of its own until something acts on one.
-- **The record's `headers`**: a map of texts today; to become a tree
-  with metadata at its leaves, a record's journey among them
-  (`base-docs-vision`, "Type system").
 - **Written with**: the request protocol's pass, the execute protocol
   and the runtime write them (JSON documents in the request layers, the
-  inbox and the outbox, `haicc/inbox` and `haicc/outbox`); the inbox checks a record and its request by
-  them, in the mrepo's own `avro` layer, strict. The package's `start` test
-  is the proof: a request in, the same out.
+  inbox and the outbox, `haicc/inbox` and `haicc/outbox`), by code made
+  for them, no schema held at runtime: nothing preloaded, nothing
+  checked by them where it is read (internal is trusted). That what the
+  code writes is their types' is checked at build time, in the
+  package's `types` test, by compatibility (`base-docs-avro`, "Build
+  time and runtime apart"). The package's `start` test is the proof: a
+  request in, the same out.
+- **The variant names what is at its position** (`base-docs-avro`,
+  "Data shapes"): `{ "type": <URI> }`, no fingerprint; its file named by
+  the position as it is addressed. Read by nothing at runtime: code that
+  writes its own topics knows their types.
+- **The identity and the hooks**: `identity`, the value of the runtime
+  layer's identity topic; `script`, a script's text, and `hook/script`,
+  its declared variant, the type of the hooks' folder (`runtime/hooks`,
+  its variant): a hook's file read as it is, its type naming its
+  handler, the runtime.

@@ -2,17 +2,35 @@
 
 The package's core types checked with the engine, and examples of a request against them.
 
-The types are in [types/](../../types/): the record, the request, the
-attachment. No runtime is started here: the types are declared, the
-modules' functions that make and read a request checked against them.
+The types are in [types/](../../types/): the record, `json` and its
+subtype `value-type/json`, the request, the attachment, the link, the
+variant, the identity, the script and its declared variant
+`hook/script`. No runtime is started here: the types are
+declared, the modules' functions that make and read a request checked
+against them at build time, by compatibility (`base-docs-avro`, "Build
+time and runtime apart": a structure fixed in code is checked against
+its declared type in the tests, no schema held for it at runtime).
 
 ## What it checks
 
-- **The types**: each a valid schema, named by its package, its name its
-  URI, a `doc` on it and on every field all the way down; no `json`
-  type, every field of a concrete type.
-- **Its copy for the deploy**: the three in `mrepo/avro/types/`, each
-  the bytes of its `types/`.
+- **The types**: its fixed list, at any depth below `types/`; each a
+  valid schema, named by its package, its name its URI, a `doc` on it
+  and on every field all the way down; `json` nowhere but in the
+  record's headers, every other field of a concrete type; `hook/script`
+  a `script`, its own fingerprint.
+- **`json` and `value-type/json`**: the record form, a logical type,
+  named; two subtypes, distinct fingerprints; a `valueType` value read
+  as its `of` says (`avro/string`), in AVRO's binary a string's bytes.
+- **The variants its structure lays**: `mrepo/avro/variants/`, the
+  three request topics (`haicc/inbox`, `haicc/outbox`, `request/done`),
+  `haiccing/base-package-runtime/request/record`; the runtime layer's
+  identity, service state and hooks; none for `request/pending/default`
+  nor `request/execute`; each compatible with the variant type; no
+  `mrepo/avro/types/`, nothing preloaded.
+- **The laid first record** (`mrepo/runtime/service-state/first.json`):
+  as a container only, compatible with the record, its offset null, its
+  value's type the service package's; its value against that type where
+  the service package is installed with it (the `deployed` test).
 - **A request on its way**, as plain JSON: as it arrives (the line as
   typed, who asked), done, failed: valid as the request; through AVRO
   and back, the same structure; what is left out, from its default; a
@@ -20,19 +38,28 @@ modules' functions that make and read a request checked against them.
   of today's shape: not valid. Waiting: for a command sent on, the
   folder it waits on; for a job, no folder (none, from its default).
 - **What the request module makes**: a request asked, understood,
-  noted and measured, returned done or failed, a form filled in
-  (`mrepo-base-request`, `lib/request.js`): each valid as the type,
-  strictly, the same after AVRO and back. The type is the package's; its
-  check of the module's code is here.
-- **What a runtime checks by**: an mrepo's `avro` layer as the
-  package's structure gives it, the three essential types held; a
-  request and a record checked by their names (`mrepo-base-runtime`,
-  `internal/types`); a type of another package not held, refused.
-- **Strict**: a field a type does not name is refused, at any depth: a
-  request of today's shape, its `output` beside its form, is not one.
-- **The record, the transport**: a stream's record with its value a
-  variant of the base; the base reads it, its value skipped; the request
-  out of its envelope whole.
+  noted and measured, returned done or failed, a form filled in, what
+  stands for something that is no request (`mrepo-base-request`,
+  `lib/request.js`): each compatible with the type, the same after AVRO
+  and back. The type is the package's; its check of the module's code
+  is here.
+- **What the request module writes around it and beside it**: every
+  record (`lib/record.js`) naming its value's type in its headers, its
+  container compatible with the record, with its value the composed
+  record (`request/record`, `identity/record`): around a request, the
+  identity record, the next of a topic; an attachment's wrapper
+  (`lib/attachment.js`), a value wrapped, a pointer, a wrapper built,
+  each compatible with the attachment; a request with them, whole.
+- **Strict, for the examples**: a field a type does not name is refused
+  by `valid`, at any depth: a request of today's shape, its `output`
+  beside its form, is not one. The module's code is checked by
+  compatibility (`compatible`), not strictness.
+- **The record, a data container**: its headers a map of `json`, a
+  header any JSON value, `valueType` naming the value's type; a record
+  carrying a request a composition, named from the type it carries, the
+  core name last (`haiccing/base-package-runtime/request/record`;
+  `base-docs-avro`, "Names"); the base reads it, its headers with it, its
+  value skipped; the request out of it whole.
 - **An attachment**, the wrapper: a text by one of AVRO's own types and
   a record by a package's type, each its content as bytes by the type it
   names, valid as the one attachment type and read back as the value;
@@ -52,5 +79,4 @@ folder, removed after).
 
 A runtime started and a request through it: the `start` test. An mrepo
 deployed, its `avro` layer as the deploy laid it in: the `deployed`
-test. The variant in use at a position, composed here by the test: the
-`avro` layer's `variants/`, when it is there.
+test.

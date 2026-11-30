@@ -1,0 +1,13 @@
+{
+  "type": "record",
+  "logicalType": "json",
+  "name": "haiccing.basePackageRuntime.json",
+  "doc": "A JSON value, any: physically JSON, its content typed by a declared subtype of it (its name, haiccing/base-package-runtime/<variant>/json), which says what its value is and is what its handler is mapped by. In JSON and in memory the value itself; in AVRO's binary its JSON text",
+  "fields": [
+    {
+      "name": "text",
+      "type": "string",
+      "doc": "its JSON text"
+    }
+  ]
+}

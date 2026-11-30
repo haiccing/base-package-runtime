@@ -10,17 +10,31 @@ runtime asked for real. Its runtimes stopped and the folder removed.
 ## What it checks
 
 - **Deployed as a child**, by a request, as the `haicc` command would.
-- **Its `avro` layer**, read in the child's repository: the three
-  essential types at their URIs and no other, each the bytes of the
-  package's `types/`; its config, `non-atomic`; no folder of it on
+- **Its `avro` layer**, read in the child's repository: no types laid
+  in (nothing preloaded); its variants at their positions, each what is
+  there by its type's URI: the three request topics
+  (`avro/variants/haicc/inbox.json`, `haicc/outbox`, `request/done`),
+  `haiccing/base-package-runtime/request/record`; the runtime layer's
+  `runtime/identity` (`.../identity/record`), `runtime/service-state`
+  (`haiccing/base-package-service/service-state/record`) and
+  `runtime/hooks` (`.../hook/script`); none for `request/pending/default`
+  nor `request/execute`; the bytes of the package's
+  `mrepo/avro/variants/`; its config, `non-atomic`; no folder of it on
   disk.
+- **Its service state, a topic**: the laid first record, stamped as it
+  was laid (under its offset, its timestamp the package's), then a record
+  each move its commission made (`booted`, `initialised`, `started`),
+  each compatible with `service-state/record`, composed from this
+  package's `record` and the service package's `service-state` read from
+  that package's bundle installed with it (its list carries it).
 - **The link to the schema registry**, `avro/registry/link.json`: the
   child's and the boot mrepo's, `{ "uri": "local/avro-registry" }`, from
   the package that defines each; the registry none.
 - **Every mrepo this package is in**: the boot mrepo and the schema
-  registry hold the same three.
+  registry, no types and the same variants.
 - **A request through its runtime**: taken in, done; one with a field
-  its type does not name refused at its inbox, by the type it holds.
+  its type does not name taken in all the same, done: no type checked
+  at the inbox (internal is trusted).
 - **Its validation tests**, run in it (`validate-in-situ`): passed.
 - **Torn down**, nothing left running.
 
@@ -41,7 +55,10 @@ folder with a fixture package (`haiccing/test-fixture`, its type only,
 never placed), so the registry holds its type. The child deployed, its
 runtime stopped, its repository opened by the test and its type
 requested as its runtime requests one (`requestTypes`), against the
-registry running: kept in its `avro` layer, the request in the
+registry running, its answer attached by the registry's type
+(`haiccing/base-component-avro-registry/schema`) and read by the
+runtime's fixed reader, nothing preloaded, the end-to-end proof of the
+pair: kept in its `avro` layer, the request in the
 registry's `request/done`; its runtime started again, the type held
 after; asked again, nothing requested. It proves the request against
 the real registry and the type kept across a restart, not a live

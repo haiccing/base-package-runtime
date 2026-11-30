@@ -1,4 +1,4 @@
 {
   "mode": "non-atomic",
-  "description": "The mrepo's register of the types and variants it uses, a cache, this machine's: types/ by org/package/type; the runtime's three essential types laid in with it."
+  "description": "The mrepo's register of the types and variants it uses, a cache, this machine's: types/ by org/package/type, none laid in (nothing preloaded); variants/ by position, what is at it named by its type's URI: the three request topics (haicc/inbox, haicc/outbox, request/done), runtime/identity, runtime/service-state and runtime/hooks, laid in with the runtime package in every mrepo."
 }

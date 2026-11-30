@@ -1,0 +1,12 @@
+{
+  "type": "record",
+  "name": "haiccing.basePackageRuntime.hook.script",
+  "doc": "A hook, a declared variant of script: a script the runtime runs at a transition of its mrepo (/runtime/hooks/<transition>.haicc), each line its own request",
+  "fields": [
+    {
+      "name": "text",
+      "type": "string",
+      "doc": "its text, its lines"
+    }
+  ]
+}
