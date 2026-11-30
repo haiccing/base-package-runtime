@@ -8,7 +8,7 @@ target, it is an mrepo of its own; there its resources are reached and
 its validation tests run, by a request, where it runs: what the
 platform does to check an install's health (`base-docs-package`, "The
 rules"). Here the runtime package itself: an mrepo with a runtime, its
-info and its help, no other protocol.
+info, its protocol protocol and its service, no other protocol.
 
 ## Steps
 

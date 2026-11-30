@@ -174,27 +174,6 @@
                     "doc": "the layer its command's own URI is read at; none: main"
                   },
                   {
-                    "name": "container",
-                    "type": "boolean",
-                    "default": false,
-                    "doc": "a child deployed into a container"
-                  },
-                  {
-                    "name": "help",
-                    "type": "boolean",
-                    "default": false,
-                    "doc": "the command answered with help, not executed"
-                  },
-                  {
-                    "name": "feedback",
-                    "type": [
-                      "null",
-                      "string"
-                    ],
-                    "default": null,
-                    "doc": "feedback on the command, recorded, the command not executed: its text"
-                  },
-                  {
                     "name": "physical",
                     "type": "boolean",
                     "default": false,

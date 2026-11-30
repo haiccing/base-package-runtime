@@ -1,0 +1,12 @@
+{
+  "type": "record",
+  "name": "haiccing.basePackageRuntime.hooks",
+  "doc": "The hooks of an mrepo, the value of its runtime layer's hooks topic (/runtime/hooks): the document of its hooks by transition, a named record of one field holding the map (is-like the map). Made from the defining package's runtime/hooks/<transition>.haicc files as they are laid; read by hookOf, its latest record",
+  "fields": [
+    {
+      "name": "hooks",
+      "type": { "type": "map", "values": "haiccing.basePackageRuntime.hook.script" },
+      "doc": "each hook by its transition (boot, commission, initialise, start, stop, shutdown, decommission), its text"
+    }
+  ]
+}

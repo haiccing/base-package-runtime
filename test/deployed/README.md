@@ -17,8 +17,9 @@ runtime asked for real. Its runtimes stopped and the folder removed.
   `haiccing/base-package-runtime/request/record`; the runtime layer's
   `runtime/identity` (`.../identity/record`), `runtime/service-state`
   (`haiccing/base-package-service/service-state/record`) and
-  `runtime/hooks` (`.../hook/script`); none for `request/pending/default`
-  nor `request/execute`; the bytes of the package's
+  `runtime/hooks` (`.../hooks/record`); `protocols`, `packages/manifest`,
+  `links`, `avro/types`, `avro/registry/link`, each its records' type;
+  none for `request/pending/default` nor `request/execute`; the bytes of the package's
   `mrepo/avro/variants/`; its config, `non-atomic`; no folder of it on
   disk.
 - **Its service state, a topic**: the laid first record, stamped as it
@@ -27,9 +28,18 @@ runtime asked for real. Its runtimes stopped and the folder removed.
   each compatible with `service-state/record`, composed from this
   package's `record` and the service package's `service-state` read from
   that package's bundle installed with it (its list carries it).
-- **The link to the schema registry**, `avro/registry/link.json`: the
-  child's and the boot mrepo's, `{ "uri": "local/avro-registry" }`, from
-  the package that defines each; the registry none.
+- **The link to the schema registry**, its topic's latest record
+  (`avro/registry/link`): the child's and the boot mrepo's, `{ "uri":
+  "local/avro-registry" }`, from the package that defines each; the
+  registry none.
+- **The new topics, by their latest records**: the child's hooks (its
+  `boot`, `commission` and `initialise`), its packages manifest (its
+  list, in deploy order), its active protocols (those its boot hook
+  activated, and the protocol protocol); the links' index, the child's
+  (its registry link), the boot mrepo's (its registry link and each
+  link it deployed, at its mount point), the registry's (empty); the
+  variant at the deploy's mount point in the boot mrepo, naming
+  `link`.
 - **Every mrepo this package is in**: the boot mrepo and the schema
   registry, no types and the same variants.
 - **A request through its runtime**: taken in, done; one with a field
@@ -58,7 +68,7 @@ requested as its runtime requests one (`requestTypes`), against the
 registry running, its answer attached by the registry's type
 (`haiccing/base-component-avro-registry/schema`) and read by the
 runtime's fixed reader, nothing preloaded, the end-to-end proof of the
-pair: kept in its `avro` layer, the request in the
+pair: kept in its `avro` layer, a record of its types held, the request in the
 registry's `request/done`; its runtime started again, the type held
 after; asked again, nothing requested. It proves the request against
 the real registry and the type kept across a restart, not a live

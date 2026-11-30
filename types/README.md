@@ -16,11 +16,13 @@ The core types the runtime package declares, an AVRO schema each.
 | `value-type/json.avsc` | `haiccing.basePackageRuntime.valueType.json`, a declared subtype of `json` (`value-type/`): a declared type's internal URI, a JSON string (`"of": "avro/string"`). The header `valueType` is of it. |
 | `request.avsc` | `haiccing.basePackageRuntime.request`. A request, self-contained: what was asked and by whom, as understood, its processing, what is returned. |
 | `attachment.avsc` | `haiccing.basePackageRuntime.attachment`. Data that is an answer's product, a wrapper: what it is, its content's type by URI, its content as bytes, or where its value is. |
-| `link.avsc` | `haiccing.basePackageRuntime.link`. A link, the base: the unique URI of the mrepo it points to. The link to the schema registry in an mrepo's `avro` layer (`avro/registry/link.json`) is one; the registry's own variant when it needs more than the base. |
+| `link.avsc` | `haiccing.basePackageRuntime.link`. A link, the base: the unique URI of the mrepo it points to, and what its mount point needs beside it (`mount`, `key`, `at`, `folder`, `how`, `package`, `packages`, `layers`, `scripts`, `runtime`, `commission`, `service`), each field's reader named. The link to the schema registry (`avro/registry/link`, one topic) is one; a deploy's at `main/<position>` another. |
+| `link-index.avsc` | `haiccing.basePackageRuntime.linkIndex`. The links' index, `{ links: [link] }`: every link of an mrepo with its mount point, the value of its `links` layer's one topic (`/links`). |
+| `hooks.avsc` | `haiccing.basePackageRuntime.hooks`. The hooks of an mrepo, `{ hooks: { <transition>: hook/script } }`: the value of its runtime layer's hooks topic (`/runtime/hooks`). |
 | `variant.avsc` | `haiccing.basePackageRuntime.variant`. A variant names what is at its position, by its type's URI, registered in an mrepo's `avro` layer (`avro/variants/<position>`) for code that does not know it. This package's structure lays every mrepo's (`mrepo/`). |
 | `identity.avsc` | `haiccing.basePackageRuntime.identity`. An mrepo's identity, `{ uri }`, its own unique URI: the value of its runtime layer's identity topic (`/runtime/identity`), written at deploy. |
 | `script.avsc` | `haiccing.basePackageRuntime.script`. A script, `{ text }`: its text, a script file's bytes. |
-| `hook/script.avsc` | `haiccing.basePackageRuntime.hook.script`, a declared variant of `script` (`hook/`): a hook, run by the runtime at a transition, each line its own request. |
+| `hook/script.avsc` | `haiccing.basePackageRuntime.hook.script`, a declared variant of `script` (`hook/`): a hook, run by the runtime at a transition, each line its own request; the values of `hooks`. |
 
 Each is a type's schema, named by its URI in data names
 (`<org>.<package>.<name>`; a declared variant below its base's folder,
@@ -38,7 +40,9 @@ but `json`, an encapsulated type (`base-docs-avro`, "Data shapes").
   value of a known type is a composition, named by the rule, not
   declared: `haiccing/base-package-runtime/request/record`, a record
   carrying a request (`base-docs-avro`, "Names"). One level of
-  composition: variants within a structure by a union, later.
+  composition: variants within a structure by a union, later. Its
+  value `["null", T]`: a record with no value, a tombstone, its topic's
+  datum gone (`base-docs-avro`, "A delete, a tombstone").
 - **The headers, a map of `json`**: a header's value a JSON value, of
   the declared subtype of `json` its key names: the key the subtype's
   variant name (the part of its URI before its core name `json`) in
@@ -108,6 +112,15 @@ but `json`, an encapsulated type (`base-docs-avro`, "Data shapes").
   writes its own topics knows their types.
 - **The identity and the hooks**: `identity`, the value of the runtime
   layer's identity topic; `script`, a script's text, and `hook/script`,
-  its declared variant, the type of the hooks' folder (`runtime/hooks`,
-  its variant): a hook's file read as it is, its type naming its
-  handler, the runtime.
+  its declared variant, a hook, its type naming its handler, the
+  runtime; `hooks`, the document of them by transition, the value of
+  the hooks topic (`runtime/hooks`, its variant `.../hooks/record`),
+  made from the defining package's `.haicc` files as they are laid.
+- **The documents, a named record of one field** (`base-docs-avro`, "A
+  document topic, updated by an array of changes"): `hooks`, the map;
+  `link-index`, the array; is-like the map or the array itself.
+- **The link and its index**: a link at its mount point, in whichever
+  layer, its variant there naming `link`; every link of the mrepo in
+  the `links` layer's index, with its mount point (`base-docs-package`,
+  `mrepo/links`). What a deploy writes (`relink`) and the index this
+  package lays are checked in its `types` test, by compatibility.

@@ -19,7 +19,8 @@ import os, { tmpdir } from '../../modules/node_modules/bare-os/index.js'
 import { fileURLToPath } from '../../modules/node_modules/bare-url/index.js'
 import { openRepo, p2pgitBackend, writer } from '../../modules/pear-full-square/mycelium-git/index.js'
 import Bundle from '../../modules/node_modules/bare-bundle/index.js'
-import { asked, drop, nameOf, layer, OUTBOX_LAYER, SERVICE_STATE, pathOf } from '../../modules/pear-full-square/mrepo-base-request/index.js'
+import { asked, drop, layer, OUTBOX_LAYER, SERVICE_STATE, HOOKS, MANIFEST } from '../../modules/pear-full-square/mrepo-base-request/index.js'
+import { nameOf, pathOf, latest } from '../../modules/pear-full-square/mycelium-topic-folder/index.js'
 import { typeOf, compatible, partsOf } from '../../modules/pear-full-square/mycelium-avro/index.js'
 import { ask, viewOf, start, typesOf, requestTypes } from '../../modules/pear-full-square/mrepo-base-runtime/index.js'
 
@@ -38,7 +39,12 @@ const LAID = {
   'request/done': `${ME}/request/record`,
   'runtime/identity': `${ME}/identity/record`,
   'runtime/service-state': 'haiccing/base-package-service/service-state/record',
-  'runtime/hooks': `${ME}/hook/script`
+  'runtime/hooks': `${ME}/hooks/record`,
+  protocols: 'haiccing/base-package-protocol/active-protocols/record',
+  'packages/manifest': 'haiccing/base-package-boot/package-manifest/record',
+  links: `${ME}/link-index/record`,
+  'avro/types': 'haiccing/base-component-avro-registry/held-types/record',
+  'avro/registry/link': `${ME}/link/record`
 }
 const VARIANTS = Object.keys(LAID).map(p => `/avro/variants/${p}.json`)
 // a type file's schema: this package's own, or a package's bundle's
@@ -66,7 +72,7 @@ test('the package deployed by a boot of the test\'s own: its avro layer laid in 
 
     // its avro layer, as the deploy laid it in from the package's structure
     const mine = repoOf(child)
-    const typesIn = async repo => (await repo.select('/avro/types/*/*/*')).map(([p]) => p)
+    const typesIn = async repo => Object.keys((await latest(repo, '/avro/types'))?.value?.types ?? {})
     const variantsIn = async repo => Object.fromEntries(await Promise.all(VARIANTS.map(async p => [p, await repo.read(p).then(b => JSON.parse(b.toString()), () => null)])))
     t.alike(await typesIn(mine), [], 'its avro layer: no types laid in, nothing preloaded')
     t.alike(await variantsIn(mine), Object.fromEntries(Object.entries(LAID).map(([p, type]) => [`/avro/variants/${p}.json`, { type }])), 'its variants at their positions, each what is there by its type\'s URI, as the package\'s structure gives them')
@@ -79,7 +85,7 @@ test('the package deployed by a boot of the test\'s own: its avro layer laid in 
     typeOf(schemaIn('json'), named)
     const RECORD = schemaIn('record')
     typeOf(service, named)
-    const stateRecord = typeOf({ ...RECORD, name: `${service.name}.${partsOf(RECORD.name).type}`, fields: [...RECORD.fields, { name: 'value', type: service.name, doc: 'its value' }] }, named)
+    const stateRecord = typeOf({ ...RECORD, name: `${service.name}.${partsOf(RECORD.name).type}`, fields: [...RECORD.fields, { name: 'value', type: ['null', service.name], default: null, doc: 'its value' }] }, named)
     const states = []
     for (const [p] of (await mine.select(`${SERVICE_STATE}/*`)).sort(([a], [b]) => (a < b ? -1 : 1))) states.push(JSON.parse((await mine.read(p)).toString()))
     t.alike(states.map(r => r.value.state), ['booted', 'initialised', 'started'], 'its service state a topic: the laid first record, booted, then each move its commission made')
@@ -90,8 +96,17 @@ test('the package deployed by a boot of the test\'s own: its avro layer laid in 
     t.absent(existsSync(join(child, 'avro')), 'no folder of it on disk: read from its repository')
     for (const [name, dir] of [['the boot mrepo', boot], ['the schema registry', registry]]) t.alike([await typesIn(repoOf(dir)), await variantsIn(repoOf(dir))], [[], await variantsIn(mine)], `${name}: no types, the same variants, as every mrepo this package is in`)
     // the link to the schema registry: its package's setup, from the package that defines the mrepo; the registry's package carries none
-    const linkOf = async dir => repoOf(dir).read('/avro/registry/link.json').then(b => JSON.parse(b.toString()), () => null)
-    t.alike([await linkOf(child), await linkOf(boot), await linkOf(registry)], [{ uri: 'local/avro-registry' }, { uri: 'local/avro-registry' }, null], 'the link to the registry in its avro layer: the child\'s (this package defining it), the boot mrepo\'s; the registry none')
+    const linkOf = async dir => (await latest(repoOf(dir), '/avro/registry/link'))?.value ?? null
+    t.alike([await linkOf(child), await linkOf(boot), await linkOf(registry)], [{ uri: 'local/avro-registry' }, { uri: 'local/avro-registry' }, null], 'the link to the registry in its avro layer, its topic\'s latest record: the child\'s (this package defining it), the boot mrepo\'s; the registry none')
+    // the new topics, read by their latest records: the hooks, the manifest, the active protocols, the links' index
+    t.alike(Object.keys((await latest(mine, HOOKS)).value.hooks).sort(), ['boot', 'commission', 'initialise'], 'its hooks: one record, the document by transition, its package\'s .haicc files laid')
+    t.alike((await latest(mine, MANIFEST)).value.packages.map(p => p.name), JSON.parse(readFileSync(join(pkg, 'mrepo', 'packages', '.layer.json'))).packages, 'its packages manifest\'s latest: its packages in deploy order, an array')
+    t.alike(Object.keys((await latest(mine, '/protocols')).value.protocols).sort(), ['info', 'protocol', 'runtime', 'service'], 'its active protocols\' latest: those its boot hook activated, and the protocol protocol')
+    const indexOf = async dir => (await latest(repoOf(dir), '/links'))?.value?.links ?? []
+    t.alike(await indexOf(child), [{ mount: 'avro/registry/link', uri: 'local/avro-registry' }], 'its links\' index: its setup\'s, the registry link')
+    t.alike((await indexOf(boot)).map(l => [l.mount, l.uri]).sort(), [['avro/registry/link', 'local/avro-registry'], ['main/avro-registry', 'local/avro-registry'], ['main/rt', 'local/rt']], 'the boot mrepo\'s index: its registry link, and each link it deployed, at its mount point')
+    t.alike(JSON.parse((await repoOf(boot).read('/avro/variants/main/rt.json')).toString()), { type: `${ME}/link` }, 'the variant at the deploy\'s mount point, naming link')
+    t.alike(await indexOf(registry), [], 'the registry\'s index: none, laid empty by its package')
 
     // a request through its runtime, taken in with no type check
     const s = await ask({ repo: child, op: 'status' })
@@ -153,7 +168,7 @@ test('a type requested of the real schema registry: a fixture package\'s type in
     const ctx = { work, dir: child, name: 'rt', uri: 'local/rt', backend, repo: openRepo(backend), writer: writer(backend) }
     ctx.types = await typesOf(ctx.repo)
     t.alike(await requestTypes(ctx, ['haiccing/test-fixture/note']), ['haiccing/test-fixture/note'], 'requested through its link, of the registry running')
-    t.alike(JSON.parse((await ctx.repo.read('/avro/types/haiccing/test-fixture/note.avsc')).toString()), NOTE, 'kept in its avro layer, its schema as the registry holds it: its answer, of the registry\'s schema type, read by the fixed reader, nothing preloaded')
+    t.alike(JSON.parse((await latest(ctx.repo, '/avro/types')).value.types['haiccing/test-fixture/note'].text), NOTE, 'kept in its avro layer, the types held\'s latest record, its schema as the registry holds it: its answer, of the registry\'s schema type, read by the fixed reader, nothing preloaded')
     const asks = async () => { const d = layer({ repo: repoOf(registry) }, 'request/done'); const out = []; for (const n of await d.list()) { const v = (await d.read(n)).value; if (v.from === 'local/rt' && v.form?.action === 'get') out.push(v.returned.status) } return out }
     t.alike(await asks(), ['done'], 'in the registry\'s request log: one get from the child, done')
     // started again: held across the restart; held, not requested again

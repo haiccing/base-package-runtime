@@ -1,12 +1,91 @@
 {
   "type": "record",
   "name": "haiccing.basePackageRuntime.link",
-  "doc": "A link, the base: what an mrepo knows of another mrepo, the one it points to. The link to the schema registry in an mrepo's avro layer (avro/registry/link.json) is one, a package's setup from the package that defines the mrepo; the registry has none. A variant for the registry's link when it needs more than the base",
+  "doc": "A link, the base: what an mrepo knows of another mrepo, the one it points to, at its mount point (in whichever layer: main/host, a deploy's; avro/registry/link, the schema registry's, a setup's), with what that mount point needs beside the URI. Every link of an mrepo is in its links layer's index (link-index), each with its mount point. The registry has no registry link. Each field's reader named in its doc",
   "fields": [
     {
       "name": "uri",
       "type": "string",
-      "doc": "the unique URI of the mrepo it points to (local/avro-registry for the schema registry, at its fixed position)"
+      "doc": "the unique URI of the mrepo it points to (local/avro-registry for the schema registry, at its fixed position). Read by the runtime's request for a type (where the registry is), haicc/mrepos (each child's position)"
+    },
+    {
+      "name": "mount",
+      "type": ["null", "string"],
+      "default": null,
+      "doc": "its mount point's URI, the position it is at (main/host, avro/registry/link): what it is identified by in the index; none at the mount point itself. Read by the index's helper (relink: added and removed by it), linked and haicc/mrepos (main's links only)"
+    },
+    {
+      "name": "key",
+      "type": ["null", "string"],
+      "default": null,
+      "doc": "the link's own key, the one its shortcut in main names (a deploy's). Read by linked (a shortcut's link by its key), redeploy (the link keeps its key)"
+    },
+    {
+      "name": "at",
+      "type": ["null", "string"],
+      "default": null,
+      "doc": "the position in main that links to it, as written at main (host), while the shortcut in main uses it. Read by haicc/mrepos (each child's position)"
+    },
+    {
+      "name": "folder",
+      "type": ["null", "string"],
+      "default": null,
+      "doc": "where the linked mrepo is on this machine, from this mrepo's own folder (../local/host). Read by linkOf (where a command sent on goes)"
+    },
+    {
+      "name": "how",
+      "type": ["null", "string"],
+      "default": null,
+      "doc": "how it came about: deployed (by the boot protocol; container, a pair's, comes back with the container package). Read by teardown and redeploy"
+    },
+    {
+      "name": "package",
+      "type": ["null", "string"],
+      "default": null,
+      "doc": "the package it was deployed from, <org>/<package>. Read by deploy (a repeat from the same package), redeploy (the package when none is given)"
+    },
+    {
+      "name": "packages",
+      "type": { "type": "array", "items": "string" },
+      "default": [],
+      "doc": "the packages placed in it, in deploy order. Read by nothing yet"
+    },
+    {
+      "name": "layers",
+      "type": { "type": "map", "values": "string" },
+      "default": {},
+      "doc": "its layers as built, each its first commit. Read by nothing yet"
+    },
+    {
+      "name": "scripts",
+      "type": { "type": "array", "items": "string" },
+      "default": [],
+      "doc": "its packages' scripts placed in the install's scripts folder, <org>/<package>/<name>. Read by nothing yet"
+    },
+    {
+      "name": "runtime",
+      "type": ["null", {
+        "type": "record",
+        "name": "haiccing.basePackageRuntime.linkRuntime",
+        "doc": "The process running the linked mrepo",
+        "fields": [
+          { "name": "pid", "type": "long", "doc": "its process id" }
+        ]
+      }],
+      "default": null,
+      "doc": "the process running it, when it has one. Read by teardown (the runtime stopped by its pid)"
+    },
+    {
+      "name": "commission",
+      "type": ["null", "string"],
+      "default": null,
+      "doc": "its commission's state as its deploy waited for it (done, none). Read by nothing yet"
+    },
+    {
+      "name": "service",
+      "type": ["null", "string"],
+      "default": null,
+      "doc": "its service's state as its commission left it (started; none: no service). Read by nothing yet"
     }
   ]
 }
