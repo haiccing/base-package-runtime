@@ -29,13 +29,24 @@ JS and in JSON: every field of a concrete type, no any
   content's type. Within an install a type's URI names one schema, so
   the wrapper carries no fingerprint. Pointed to (`at`) when its value
   is not carried.
-- **Inside `request`**: `requestForm`, `requestFlags`, `requestProcessing`, `logEntry`,
-  `requestMetrics`, `requestChange`, `requestWaiting`, `requestSent`,
-  `requestContinuation`, `requestReturned`, each named here.
-- **What a request waits for** (`requestWaiting`): a subrequest, its
-  offset; a command sent on names the folder of the mrepo whose outbox
-  the answer arrives in (`folder`); a job's has none (`folder` null, its
-  default): its output is queued by the runtime under the parent.
+- **Inside `request`**: `requestParent`, `requestSent`, `requestForm`,
+  `requestFlags`, `requestProcessing`, `logEntry`, `requestMetrics`,
+  `requestChange`, `requestWaiting`, `requestContinuation`,
+  `requestReturned`, each named here.
+- **A request's name, its number, its parent**: its name is the offset
+  its plane's inbox gave it (`{ mrepo, layer, offset }`, on the record
+  around it, not repeated in the request). Its `number` is given as it
+  is admitted into the queue: it names its execution branch and is the
+  parent id a subrequest carries; none until then, none when refused.
+  A subrequest's `parent` (`requestParent`) is `{ mrepo, number }`.
+- **What a request sent and how it waits** (the human: "why not
+  request.sent.offset, isn't that clearer?"): `sent` (`requestSent`),
+  where its subrequest went, `{ at, mrepo, folder, offset }`: the linked
+  mrepo's `folder`, its outbox where the answer is, and the
+  confirmation, `offset`, it is found by there; none for a job's.
+  `processing.waiting` (`requestWaiting`) is `{ resume }` alone: how its
+  action continues when the answer comes back (false: returned with
+  it; true: executed again with it).
 - **A form's `uri` is a chain, not one string** (the human, 2026-11-26:
   "to avoid having to parse repeatedly. On our platform URIs cross many
   boundaries and the current root moves a lot. Because we do forward
