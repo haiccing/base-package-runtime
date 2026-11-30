@@ -42,14 +42,13 @@ const request = typeOf(REQUEST, named)
 const carrying = (base, context, value) => typeOf({ ...base, name: `${context}.${partsOf(base.name).type}`, fields: [...base.fields, { name: 'value', type: value, doc: 'its value' }] }, { ...named })
 
 // A request as it arrives, as plain JSON: the line as typed and who asked.
-const ARRIVED = { command: 'crud/read swarms', from: 'terminal', to: 'local/host', reply: '/haicc/terminal', origin: null, form: null, processing: { log: [], metrics: null, changed: [], waiting: null, sent: null, continuation: null }, returned: null }
+const ARRIVED = { command: 'crud/read swarms', from: 'terminal', to: 'local/host', reply: '/haicc/terminal', number: null, parent: null, sent: null, form: null, processing: { log: [], metrics: null, changed: [], waiting: null, continuation: null }, returned: null }
 const FORM = { protocol: 'crud', action: 'read', uri: ['main', 'swarms'], args: [], flags: { ...NONE, log: 'info' } }
 const PROCESSED = {
   log: [{ time: '2026-11-26T10:00:00.120Z', level: 'info', event: 'request.metrics', line: 'Done in 12 ms: 2 reads, 1 select.' }],
   metrics: { ms: 12, reads: 2, selects: 1, puts: 0, removes: 0, commits: 0 },
   changed: [],
   waiting: null,
-  sent: null,
   continuation: null
 }
 const DONE = { ...ARRIVED, form: FORM, processing: PROCESSED, returned: { status: 'done', message: 'Deployed host as local/host, from haiccing/base-component-haicc.\nIts service is started.', attachments: [] } }
@@ -63,7 +62,7 @@ test('the types the package declares: valid schemas, named by the package, docum
   const laid = name => readFileSync(join(here, '..', '..', 'mrepo', 'avro', 'types', 'haiccing', 'base-package-runtime', `${name}.avsc`))
   t.ok(['record', 'request', 'attachment'].every(n => laid(n).equals(readFileSync(join(here, '..', '..', 'types', `${n}.avsc`)))), 'its mrepo/avro/types: the three, each the bytes of its types/ (one declaration, its copy for the deploy held equal)')
   t.alike(RECORD.fields.map(f => f.name), ['topic', 'key', 'offset', 'timestamp', 'headers'], 'the record: the transport\'s, no value in its base')
-  t.alike(REQUEST.fields.map(f => f.name), ['command', 'from', 'to', 'reply', 'origin', 'form', 'processing', 'returned'], 'the request: what was asked and by whom, the form, the processing, what is returned')
+  t.alike(REQUEST.fields.map(f => f.name), ['command', 'from', 'to', 'reply', 'number', 'parent', 'sent', 'form', 'processing', 'returned'], 'the request: what was asked and by whom, its number, its parent, its subrequest sent, the form, the processing, what is returned')
   t.alike(ATTACHMENT.fields.map(f => f.name), ['name', 'type', 'content', 'at'], 'the attachment, a wrapper: what it is, its content\'s type, its content as bytes, or where its value is')
   t.absent(JSON.stringify([RECORD, REQUEST, ATTACHMENT]).includes('json'), 'no json type, no any: every field of a concrete type')
 })
@@ -74,13 +73,17 @@ test('a request on its way, as plain JSON: as it arrives, done, failed; the same
     t.alike(plain(readAs(request, request, r)), r, `${what}: through AVRO and back, the same structure`)
   }
   t.alike(valid(request, { command: 'crud/read swarms' }), { valid: true }, 'the line alone: a request')
-  // waiting: a command sent on, for an answer in a linked mrepo's outbox folder; a job's, no folder (its output queued by the runtime)
-  const sentOn = { ...ARRIVED, form: FORM, processing: { ...PROCESSED, waiting: { at: 'host', folder: 'mrepos/local/host', offset: 1795482773436, resume: false }, sent: { at: 'host', mrepo: 'local/host', offset: 1795482773436 } } }
-  const job = { ...ARRIVED, form: FORM, processing: { ...PROCESSED, waiting: { at: '.', offset: 1795482773437, resume: true } } }
-  t.alike(valid(request, sentOn), { valid: true }, 'waiting for a command sent on: the folder it waits on')
+  // admitted: its number; a subrequest sent on: where it went and its confirmation, the parent waiting, the answer passed back; the subrequest: its parent; a job's: resumed
+  const sentOn = { ...ARRIVED, number: 4, sent: { at: 'host', mrepo: 'local/host', folder: 'mrepos/local/host', offset: 1795482773436 }, form: FORM, processing: { ...PROCESSED, waiting: { resume: false } } }
+  const child = { ...ARRIVED, from: 'local/boot', reply: '/local/host/haicc/outbox', number: 2, parent: { mrepo: 'local/boot', number: 4 }, form: FORM, processing: PROCESSED, returned: DONE.returned }
+  const job = { ...ARRIVED, number: 5, form: FORM, processing: { ...PROCESSED, waiting: { resume: true } } }
+  t.alike(valid(request, sentOn), { valid: true }, 'waiting for a subrequest sent on: its number, where it went, the confirmation, how it continues')
   t.alike(plain(readAs(request, request, sentOn)), sentOn, 'through AVRO and back, the same')
-  t.alike(valid(request, job), { valid: true }, 'waiting for a job: no folder')
-  t.alike(plain(readAs(request, request, job)).processing.waiting, { at: '.', folder: null, offset: 1795482773437, resume: true }, 'through AVRO and back: its folder none, from its default')
+  t.alike(valid(request, child), { valid: true }, 'the subrequest completed: its number there, its parent')
+  t.alike(plain(readAs(request, request, child)), child, 'through AVRO and back, the same')
+  t.alike(valid(request, job), { valid: true }, 'waiting for a job: resumed, nothing sent')
+  t.alike(plain(readAs(request, request, { ...job, processing: { ...PROCESSED, waiting: {} } })).processing.waiting, { resume: false }, 'through AVRO and back: resume false, from its default')
+  t.alike(valid(request, { ...sentOn, sent: { ...sentOn.sent, folder: null } }).problems.map(p => p.at), ['sent/folder'], 'sent with no folder: not one, the place said')
   t.alike(plain(readAs(request, request, { command: 'crud/read swarms' })), { ...ARRIVED, from: null, to: null, reply: null }, 'what is left out, from its default')
   t.alike(valid(request, { ...DONE, returned: { message: 'no status' } }).problems.map(p => p.at), ['returned/status'], 'a returned with no status: not one, the place said')
   t.alike(valid(request, { ...DONE, form: { ...FORM, args: [1] } }).problems.map(p => p.at), ['form/args/0'], 'an argument that is no text: not one, the place said')
@@ -141,7 +144,7 @@ test('what the request module makes is the request: each step of its way valid a
   const n = measured(noted(u, 'info', 'request.metrics', 'Done in 12 ms: 2 reads, 1 select.'), { ms: 12, reads: 2, selects: 1 })
   const d = returned(n, 'done', 'Two nodes at swarms.', [{ name: 'The request log of local/host', type: 'haiccing/base-package-runtime/request', at: 'local/host/request/done' }, { name: 'A text', type: 'avro/string', content: avro(primitiveOf('avro/string')).encode('said').toString('base64') }])
   const f = returned(n, 'failed', 'Refused here: crud has no action update.')
-  const given = filled({ protocol: 'crud', action: 'read', uri: ['main', '.'], args: [1], flags: { help: true } }, { from: 'local/host', origin: 1795482773435 })
+  const given = filled({ protocol: 'crud', action: 'read', uri: ['main', '.'], args: [1], flags: { help: true } }, { from: 'local/host', parent: { mrepo: 'local/host', number: 3 } })
   for (const [what, r] of [['asked', a], ['understood', u], ['noted and measured', n], ['returned done, an attachment', d], ['returned failed', f], ['a form filled in', given]]) {
     t.alike(valid(request, r), { valid: true }, `${what}: valid as the request, strictly`)
     t.alike(plain(readAs(request, request, r)), r, `${what}: through AVRO and back, the same`)

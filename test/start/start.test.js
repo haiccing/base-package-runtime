@@ -95,7 +95,7 @@ test('the runtime: started, answering, stopped', { timeout: 60000 }, async (t) =
     }
     t.alike(done.map(r => r.command), ['protocol/activate . protocol'], 'the runtime\'s own: a request of its own, done')
     t.ok(done.every(r => r.returned.status === 'failed' && /^Refused, nothing run\.\nno protocol: protocol \(/.test(r.returned.message)), 'not possible here: no package linked, said')
-    t.alike(done.map(r => [r.from, r.to, r.reply]), [['test', 'test', null]], 'the mrepo\'s own: from and to itself, nobody waiting')
+    t.alike(done.map(r => [r.from, r.to, r.reply, r.number]), [['test', 'test', null, 1]], 'the mrepo\'s own: from and to itself, nobody waiting; queued, its number the first')
     t.alike(await repo.select('/protocols/*'), [], 'so nothing is active')
     // The proof. Through its inbox: a request in, the same request out,
     // returned failed: nothing is active by default, said in words.
@@ -107,11 +107,13 @@ test('the runtime: started, answering, stopped', { timeout: 60000 }, async (t) =
       from: 'terminal',
       to: 'test',
       reply: '/terminal',
-      origin: null,
+      number: 2,
+      parent: null,
+      sent: null,
       form: { protocol: 'runtime', action: 'run', uri: ['main', '.'], args: ['packages/haiccing/x/test/validate'], flags: { ...NONE, log: 'debug' } },
-      processing: { log: [], metrics: back.value.processing.metrics, changed: [], waiting: null, sent: null, continuation: null },
+      processing: { log: [], metrics: back.value.processing.metrics, changed: [], waiting: null, continuation: null },
       returned: { status: 'failed', message: 'Refused, nothing run.\nnot now: runtime run (runtime is not active)', attachments: [] }
-    }, 'the same request: its line as typed, who asked; its form as understood, its flags each its type; returned failed, why said: loaded, not active')
+    }, 'the same request: its line as typed, who asked; its number, given as it was queued (the runtime\'s own the first); its form as understood, its flags each its type; returned failed, why said: loaded, not active')
     t.alike(back.value.processing.log, [], 'refused: nothing run, nothing in its log; why is what is returned, said once')
     t.alike(Object.keys(back.value.processing.metrics), ['ms', 'reads', 'selects', 'puts', 'removes', 'commits'], 'and its metrics')
     const kept = await layer({ repo }, 'request/done').read(nameOf(offset))

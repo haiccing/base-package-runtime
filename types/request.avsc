@@ -40,13 +40,73 @@
       "doc": "where it is sent, completed; none: nobody waits for it"
     },
     {
-      "name": "origin",
+      "name": "number",
       "type": [
         "null",
         "long"
       ],
       "default": null,
-      "doc": "its offset where it came from: its sender finds its answer by it"
+      "doc": "its number, given as it is admitted into the mrepo's queue (request/pending/default), never two the same there: it names its execution branch (execute/<number>/...) and is the parent id a subrequest carries; none until it is admitted, or when it is refused"
+    },
+    {
+      "name": "parent",
+      "default": null,
+      "doc": "the request it is a subrequest of; none: it is no subrequest",
+      "type": [
+        "null",
+        {
+          "type": "record",
+          "name": "haiccing.basePackageRuntime.requestParent",
+          "doc": "The request a subrequest is of: the mrepo it waits in and its number there",
+          "fields": [
+            {
+              "name": "mrepo",
+              "type": "string",
+              "doc": "the mrepo the parent is in, by its unique URI"
+            },
+            {
+              "name": "number",
+              "type": "long",
+              "doc": "the parent's number there"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "sent",
+      "default": null,
+      "doc": "where its subrequest was sent and its confirmation; none: it sent none",
+      "type": [
+        "null",
+        {
+          "type": "record",
+          "name": "haiccing.basePackageRuntime.requestSent",
+          "doc": "A subrequest sent on to another mrepo: where it went and the confirmation it is found by; what happened to it there is that request's own, in that mrepo's request/done",
+          "fields": [
+            {
+              "name": "at",
+              "type": "string",
+              "doc": "the position it was sent on at"
+            },
+            {
+              "name": "mrepo",
+              "type": "string",
+              "doc": "the mrepo it was sent on to, by its unique URI"
+            },
+            {
+              "name": "folder",
+              "type": "string",
+              "doc": "that mrepo's folder, relative to this one's: its outbox is where the answer is"
+            },
+            {
+              "name": "offset",
+              "type": "long",
+              "doc": "the confirmation: its offset in that mrepo's inbox, its answer found by it in that mrepo's outbox"
+            }
+          ]
+        }
+      ]
     },
     {
       "name": "form",
@@ -161,7 +221,7 @@
       "type": {
         "type": "record",
         "name": "haiccing.basePackageRuntime.requestProcessing",
-        "doc": "A request's processing: its log, its metrics, what it changed, what it waits for, where it went, what follows",
+        "doc": "A request's processing: its log, its metrics, what it changed, what it waits for, what follows",
         "fields": [
           {
             "name": "log",
@@ -301,68 +361,19 @@
           {
             "name": "waiting",
             "default": null,
-            "doc": "whose answer it waits for; none: it waits for none",
+            "doc": "whether it waits for a subrequest's answer, and how its action continues with it; none: it waits for none",
             "type": [
               "null",
               {
                 "type": "record",
                 "name": "haiccing.basePackageRuntime.requestWaiting",
-                "doc": "What a request waits for: a request it became, a subrequest: a command sent on to another mrepo, or a job's, here",
+                "doc": "A request waiting for its subrequest's answer: how its action continues when the answer comes back",
                 "fields": [
-                  {
-                    "name": "at",
-                    "type": "string",
-                    "doc": "the position it was sent on at; a job's: ."
-                  },
-                  {
-                    "name": "folder",
-                    "type": [
-                      "null",
-                      "string"
-                    ],
-                    "default": null,
-                    "doc": "the folder of the mrepo whose outbox the answer arrives in (a command sent on); none: a job's, its output queued here by the runtime"
-                  },
-                  {
-                    "name": "offset",
-                    "type": "long",
-                    "doc": "the offset of the request it became"
-                  },
                   {
                     "name": "resume",
                     "type": "boolean",
                     "default": false,
-                    "doc": "whether its action is run again with the answer"
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "name": "sent",
-            "default": null,
-            "doc": "the request it became where it was sent on; none: it was not",
-            "type": [
-              "null",
-              {
-                "type": "record",
-                "name": "haiccing.basePackageRuntime.requestSent",
-                "doc": "A link to the request a request became in another mrepo: what happened to it there is that request's own, in that mrepo's request/done",
-                "fields": [
-                  {
-                    "name": "at",
-                    "type": "string",
-                    "doc": "the position it was sent on at"
-                  },
-                  {
-                    "name": "mrepo",
-                    "type": "string",
-                    "doc": "the mrepo it was sent on to, by its unique URI"
-                  },
-                  {
-                    "name": "offset",
-                    "type": "long",
-                    "doc": "its offset there: its identity in that mrepo"
+                    "doc": "whether its action is executed again with the answer (an action that goes on with it); false: the request is returned with the answer as its own (a command passed on)"
                   }
                 ]
               }
