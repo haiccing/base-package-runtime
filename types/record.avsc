@@ -1,7 +1,7 @@
 {
   "type": "record",
   "name": "haiccing.basePackageRuntime.record",
-  "doc": "A record, the transport envelope, as Kafka's: where it is and when; nothing of what its value means. A stream's record with its value is a variant of it, its value the stream's type",
+  "doc": "A record, a data container, not a data structure: where it is (topic, offset), when it was made (timestamp), its payload (key, value) described by its headers. The base holds no value: a reader with it reads the container, its headers among it, the value then by the type they name; a record with its value of a known type is a composition of it, named by the rule, not declared (request/record)",
   "fields": [
     {
       "name": "topic",
@@ -19,7 +19,7 @@
         "string"
       ],
       "default": null,
-      "doc": "a key of the exchange's own, where a record is found by one"
+      "doc": "its payload's key, a key of the exchange's own, where a record is found by one"
     },
     {
       "name": "offset",
@@ -42,10 +42,10 @@
       "name": "headers",
       "type": {
         "type": "map",
-        "values": "string"
+        "values": "haiccing.basePackageRuntime.json"
       },
       "default": {},
-      "doc": "the transport's own notes, a text each"
+      "doc": "its payload's and its own metadata, a JSON value each; a key the variant name of a declared subtype of json (the part of its URI before its core name json) in data-name form, unique among the family's json subtypes, its value of that subtype: valueType, the value's type (haiccing/base-package-runtime/value-type/json)"
     }
   ]
 }

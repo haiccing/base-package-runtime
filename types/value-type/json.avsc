@@ -1,0 +1,14 @@
+{
+  "type": "record",
+  "logicalType": "json",
+  "name": "haiccing.basePackageRuntime.valueType.json",
+  "doc": "A value's type, a declared subtype of json: a declared type's internal URI (haiccing/base-package-runtime/request), a JSON string; the header valueType is of it",
+  "of": "avro/string",
+  "fields": [
+    {
+      "name": "text",
+      "type": "string",
+      "doc": "its JSON text"
+    }
+  ]
+}

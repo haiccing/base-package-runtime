@@ -2,13 +2,13 @@
 // mrepo on the filesystem storage written here (its layers, no service);
 // started, its protocols registered, answering through its inbox, stopped.
 // The proof of the request structure in the runtime alone: a request in
-// (a record around it, checked by the package's types in the mrepo's own
-// avro layer), the same request out, returned. And what stops a runtime: a
-// boot hook that fails, its essential types not held.
+// (a record around it, taken in with no type check: internal is trusted),
+// the same request out, returned. And what stops a runtime: a boot hook
+// that fails; and what does not: no avro layer, no type held.
 import test from '../../modules/node_modules/brittle/index.js'
 import process from '../../modules/node_modules/bare-process/index.js'
 import { spawn, spawnSync } from '../../modules/node_modules/bare-subprocess/index.js'
-import fs, { mkdtempSync, rmSync, writeFileSync, mkdirSync, readdirSync, readFileSync } from '../../modules/node_modules/bare-fs/index.js'
+import fs, { mkdtempSync, rmSync, writeFileSync, mkdirSync, readFileSync } from '../../modules/node_modules/bare-fs/index.js'
 import { join, dirname } from '../../modules/node_modules/bare-path/index.js'
 import os, { tmpdir } from '../../modules/node_modules/bare-os/index.js'
 import { fileURLToPath } from '../../modules/node_modules/bare-url/index.js'
@@ -48,14 +48,13 @@ async function mrepo (work, { hook = null, avro = true } = {}) {
   mkdirSync(join(viewOf(work, 'test'), INBOX_LAYER), { recursive: true })
   writeFileSync(join(work, 'mrepo.json'), JSON.stringify({ storage: 'filesystem', name: 'test' }))
   // its avro layer, as the package's structure gives it (mrepo/avro): its
-  // config and the three essential types, what the runtime checks by
+  // config and its variants; no types (nothing preloaded)
   if (!avro) return backend
   await w.createLayer('avro', 'Create avro', { author })
   const a = await w.change('avro')
   await a.put('/.layer.json', readFileSync(join(pkg, 'mrepo', 'avro', '.layer.json')))
-  const held = join(pkg, 'mrepo', 'avro', 'types', 'haiccing', 'base-package-runtime')
-  for (const f of readdirSync(held)) await a.put(`/types/haiccing/base-package-runtime/${f}`, readFileSync(join(held, f)))
-  await a.commit('Its essential types', { author })
+  for (const p of ['haicc/inbox', 'haicc/outbox', 'request/done', 'runtime/identity', 'runtime/service-state', 'runtime/hooks']) await a.put(`/variants/${p}.json`, readFileSync(join(pkg, 'mrepo', 'avro', 'variants', `${p}.json`)))
+  await a.commit('Its variants', { author })
   return backend
 }
 
@@ -101,7 +100,7 @@ test('the runtime: started, answering, stopped', { timeout: 60000 }, async (t) =
     // returned failed: nothing is active by default, said in words.
     const line = 'runtime/run . packages/haiccing/x/test/validate --flags log=debug'
     const { offset, back } = await send(work, backend, line)
-    t.alike([back.topic, back.key, back.offset, back.headers], [OUTBOX, null, offset, {}], 'back in its outbox: a record around it, its topic the plane\'s outbox (/haicc/outbox), under the offset it arrived with')
+    t.alike([back.topic, back.key, back.offset, back.headers], [OUTBOX, null, offset, { valueType: 'haiccing/base-package-runtime/request' }], 'back in its outbox: a record around it, its topic the plane\'s outbox (/haicc/outbox), under the offset it arrived with, its headers naming its value\'s type')
     t.alike(back.value, {
       command: line,
       from: 'terminal',
@@ -120,8 +119,8 @@ test('the runtime: started, answering, stopped', { timeout: 60000 }, async (t) =
     t.alike([kept.topic, kept.offset, kept.value], ['/request/done', offset, back.value], 'the same in request/done')
     t.is((await send(work, backend, 'crud/read .')).back.value.returned.message, 'Refused, nothing run.\nno protocol: crud ()', 'a protocol it does not have: refused at the door, said with the active ones (none)')
     t.is((await send(work, backend, 'runtime/run . x --flags nope')).back.value.returned.message, 'Not run: its flags.\nno flag: nope (container, feedback, help, layer, log, physical)', 'a flag there is none of: not run, said')
-    // by its types, the mrepo's own, strict
-    t.is((await send(work, backend, 'runtime/run . x', { more: 1 })).back.value.returned.message, 'Refused, nothing run.\nnot a request (haiccing/base-package-runtime/request): ., expected haiccing.basePackageRuntime.request', 'a field its type does not have: not a request, refused at the inbox')
+    // no type checked at the inbox: internal is trusted
+    t.is((await send(work, backend, 'runtime/run . x', { more: 1 })).back.value.returned.message, 'Refused, nothing run.\nnot now: runtime run (runtime is not active)', 'a field its type does not have: taken in all the same, checked against its API alone')
     t.ok((await ask({ work, op: 'stop' }))?.stopping, 'asked to stop')
     for (let i = 0; i < 100 && alive(child.pid); i++) await wait(100)
     t.absent(alive(child.pid), 'its process ended')
@@ -147,7 +146,7 @@ test('its boot hook failing: the runtime bails out: nothing taken in, why said b
   } finally { rmSync(work, { recursive: true, force: true }) }
 })
 
-test('its essential types not held: a runtime on an mrepo with no avro layer takes nothing in, said with which', { timeout: 60000 }, async (t) => {
+test('no types needed: a runtime on an mrepo with no avro layer takes a request in all the same, nothing preloaded', { timeout: 60000 }, async (t) => {
   const work = mkdtempSync(join(tmpdir(), 'runtime-untyped-'))
   try {
     const backend = await mrepo(work, { avro: false })
@@ -157,7 +156,7 @@ test('its essential types not held: a runtime on an mrepo with no avro layer tak
     for (let i = 0; i < 100 && !s; i++) { s = await ask({ work, op: 'status' }); if (!s) await wait(100) }
     t.ok(s?.pid, 'running')
     const { back } = await send(work, backend, 'runtime/run . x')
-    t.alike(back?.value.returned, { status: 'failed', message: 'Refused, nothing run.\nits types are not held here: haiccing/base-package-runtime/record, haiccing/base-package-runtime/request (the mrepo\'s avro layer; nothing is taken in without them)', attachments: [] }, 'a request in: refused, said with the types it does not hold')
+    t.alike(back?.value.returned, { status: 'failed', message: 'Refused, nothing run.\nnot now: runtime run (runtime is not active)', attachments: [] }, 'a request in: taken in, read and written by code made for it, checked against its API alone')
     t.ok((await ask({ work, op: 'stop' }))?.stopping, 'asked to stop')
     for (let i = 0; i < 100 && alive(child.pid); i++) await wait(100)
     t.absent(alive(child.pid), 'its process ended')
