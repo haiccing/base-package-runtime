@@ -1,0 +1,49 @@
+{
+  "type": "record",
+  "name": "haiccing.basePackageRuntime.xpathRequest",
+  "doc": "An XPathRequest completed: made from a query, fulfilled by its processing as it was read, its whole history; a record of an mrepo's XPath log (/xpath/log), written by the execution as its request ends. Read by nothing yet but this package's types test",
+  "fields": [
+    {
+      "name": "request",
+      "doc": "the request that made it",
+      "type": {
+        "type": "record",
+        "name": "haiccing.basePackageRuntime.xpathRequestRequest",
+        "doc": "A request, by its mrepo, its offset and its number",
+        "fields": [
+          { "name": "mrepo", "type": "string", "doc": "the unique URI of the mrepo it was made in" },
+          { "name": "offset", "type": "string", "doc": "the request's offset, its name as the execution has it (exec.id, a 13-digit text): request/done/<offset>.json once done" },
+          { "name": "number", "type": "long", "doc": "the request's number, given as it was admitted" }
+        ]
+      }
+    },
+    { "name": "command", "type": ["null", "string"], "default": null, "doc": "the request's command, the line as typed; none: it carried none" },
+    { "name": "query", "type": "string", "doc": "the logical query, its steps below its layer" },
+    { "name": "mode", "type": "string", "doc": "how it was read: logical (a topic as its records) or physical (as it is stored)" },
+    { "name": "type", "type": "string", "doc": "the storage's structure type it was read by: tree, offset-files" },
+    { "name": "layer", "type": ["null", "string"], "default": null, "doc": "the layer it was made over" },
+    { "name": "ascending", "type": "boolean", "default": false, "doc": "a topic read from its earliest on; false: from its latest back" },
+    { "name": "fixed", "type": ["null", "long"], "default": null, "doc": "the offset it was fixed at, a topic's latest when it was made; none: a plain tree, or a topic with nothing in it" },
+    {
+      "name": "queries",
+      "doc": "each physical query run for it, in the order they ran",
+      "type": {
+        "type": "array",
+        "items": {
+          "type": "record",
+          "name": "haiccing.basePackageRuntime.xpathRequestQuery",
+          "doc": "A physical query run for an XPathRequest",
+          "fields": [
+            { "name": "physical", "type": "string", "doc": "its text, for the tree as it is stored" },
+            { "name": "from", "type": ["null", "string"], "default": null, "doc": "where the reading was when it ran, said as text (its shape is the structure type's); none: at its start" },
+            { "name": "count", "type": "long", "doc": "how many it gave" },
+            { "name": "ms", "type": ["null", "long"], "default": null, "doc": "how long it took, in milliseconds; none: nothing measured it" },
+            { "name": "fixes", "type": "boolean", "default": false, "doc": "whether it fixed the request (a topic's latest offset)" }
+          ]
+        }
+      }
+    },
+    { "name": "read", "type": "long", "doc": "how many references were read of it" },
+    { "name": "ended", "type": "string", "doc": "how it ended: read (to its end) or left (let go before)" }
+  ]
+}

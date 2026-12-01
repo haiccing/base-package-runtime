@@ -18,6 +18,7 @@ import { avro } from '../../modules/pear-full-square/mycelium-value/index.js'
 import { asked, filled, understood, noted, measured, returned, requestRecord, identityRecord, hooksRecord, REQUEST as REQUEST_URI, IDENTITY_TYPE, wrapped, unread, FLAGS, NONE } from '../../modules/pear-full-square/mrepo-base-request/index.js'
 import { record as recordOf, next } from '../../modules/pear-full-square/mycelium-topic-folder/index.js'
 import { relink } from '../../modules/pear-full-square/mrepo-base-xpath/index.js'
+import { xpathRecordOf, XPATH_REQUEST as XPATH_REQUEST_URI } from '../../modules/pear-full-square/mrepo-base-execute/index.js'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const schemaOf = name => JSON.parse(readFileSync(join(here, '..', '..', 'types', `${name}.avsc`), 'utf8'))
@@ -47,6 +48,7 @@ const HOOK = schemaOf('hook/script')
 const LINK = schemaOf('link')
 const LINK_INDEX = schemaOf('link-index')
 const HOOKS = schemaOf('hooks')
+const XPATH_REQUEST = schemaOf('xpath-request')
 const json = typeOf(JSON_, named)
 const valueType = typeOf(VALUE_TYPE, named)
 const record = typeOf(RECORD, named)
@@ -58,10 +60,11 @@ const script = typeOf(SCRIPT, named)
 const hook = typeOf(HOOK, named)
 const linkType = typeOf(LINK, named)
 const linkIndex = typeOf(LINK_INDEX, named)
+const xpathRequest = typeOf(XPATH_REQUEST, named)
 const hooks = typeOf(HOOKS, named)
 // every type file the package declares, at any depth below types/, by its path
 const declared = (function all (rel) { const d = join(here, '..', '..', 'types', rel); return readdirSync(d).sort().flatMap(n => statSync(join(d, n)).isDirectory() ? all(rel ? `${rel}/${n}` : n) : n.endsWith('.avsc') ? [(rel ? `${rel}/${n}` : n).slice(0, -5)] : []) })('')
-const ALL = [JSON_, VALUE_TYPE, RECORD, ATTACHMENT, REQUEST, VARIANT, IDENTITY, SCRIPT, HOOK, LINK, LINK_INDEX, HOOKS]
+const ALL = [JSON_, VALUE_TYPE, RECORD, ATTACHMENT, REQUEST, VARIANT, IDENTITY, SCRIPT, HOOK, LINK, LINK_INDEX, HOOKS, XPATH_REQUEST]
 // A carrier with its value: a variant of its base, the base's fields and
 // its value, of the value's own type or none (["null", T]: a record with no
 // value a tombstone, its topic's datum gone: base-docs-avro, "A delete, a
@@ -84,7 +87,7 @@ const DONE = { ...ARRIVED, form: FORM, processing: PROCESSED, returned: { status
 const FAILED = { ...ARRIVED, command: 'crud/update swarms', form: { ...FORM, action: 'update' }, processing: { ...PROCESSED, log: [{ time: '2026-11-26T10:00:00.120Z', level: 'error', event: 'request.failed', line: 'Refused at the door: no action crud update.' }] }, returned: { status: 'failed', message: 'Refused here: crud has no action update (create, read, delete).\nTo see what it offers: help/annotate swarms crud', attachments: [] } }
 
 test('the types the package declares: valid schemas, named by the package, documented throughout', (t) => {
-  t.alike(declared, ['attachment', 'hook/script', 'hooks', 'identity', 'json', 'link-index', 'link', 'record', 'request', 'script', 'value-type/json', 'variant'], 'its types, at any depth below types/: a declared variant below its base\'s folder')
+  t.alike(declared, ['attachment', 'hook/script', 'hooks', 'identity', 'json', 'link-index', 'link', 'record', 'request', 'script', 'value-type/json', 'variant', 'xpath-request'], 'its types, at any depth below types/: a declared variant below its base\'s folder')
   t.alike(ALL.map(s => uriOf(s.name)).sort(), declared.map(d => `haiccing/base-package-runtime/${d}`).sort(), 'each name its URI')
   t.alike([record, request, attachment, variant, identity, script, hook].map(x => x.name), ['haiccing.basePackageRuntime.record', 'haiccing.basePackageRuntime.request', 'haiccing.basePackageRuntime.attachment', 'haiccing.basePackageRuntime.variant', 'haiccing.basePackageRuntime.identity', 'haiccing.basePackageRuntime.script', 'haiccing.basePackageRuntime.hook.script'], 'named by its organisation, its package, its name')
   t.alike([wholeOf(json).name, wholeOf(valueType).name], ['haiccing.basePackageRuntime.json', 'haiccing.basePackageRuntime.valueType.json'], 'json and its subtype: named (a logical type\'s name read by wholeOf)')
@@ -236,8 +239,9 @@ test('the variants the package\'s structure lays into an mrepo\'s avro layer: th
     'packages/manifest.json': { type: 'haiccing/base-package-boot/package-manifest/record' },
     'links.json': { type: 'haiccing/base-package-runtime/link-index/record' },
     'avro/types.json': { type: 'haiccing/base-component-avro-registry/held-types/record' },
-    'avro/registry/link.json': { type: 'haiccing/base-package-runtime/link/record' }
-  }, 'at their positions, as they are addressed: the three request topics, a record carrying a request; the runtime layer\'s identity, service state and hooks; the active protocols, the packages manifest, the links\' index, the types held, the registry link, each its records\' type, the type its content\'s package\'s; none for request/pending/default nor request/execute (folders)')
+    'avro/registry/link.json': { type: 'haiccing/base-package-runtime/link/record' },
+    'xpath/log.json': { type: 'haiccing/base-package-runtime/xpath-request/record' }
+  }, 'at their positions, as they are addressed: the three request topics, a record carrying a request; the runtime layer\'s identity, service state and hooks; the active protocols, the packages manifest, the links\' index, the types held, the registry link, the XPath log, each its records\' type, the type its content\'s package\'s; none for request/pending/default nor request/execute (folders)')
   for (const f of files) t.alike(compatible(variant, of[f]), { valid: true }, `${f}: compatible with the variant type`)
 })
 
@@ -270,4 +274,15 @@ test('the links: the link and the links\' index; the index the package lays, its
   const link = JSON.parse(readFileSync(join(here, '..', '..', 'mrepo', 'avro', 'registry', 'link', 'first.json'), 'utf8'))
   t.alike([link.topic, link.offset, link.headers.valueType, compatible(carrying(RECORD, LINK.name), link)], ['/avro/registry/link', null, 'haiccing/base-package-runtime/link', { valid: true }], 'the registry link it lays: a laid record of link, compatible with link/record')
   t.alike(valid(linkType, { uri: 'local/avro-registry' }), { valid: true }, 'a link: its URI alone, the rest from their defaults')
+})
+
+test('the XPath log: an XPathRequest completed, its history; an example valid as the type; the record the execution writes compatible with xpath-request/record', (t) => {
+  const history = { query: 'done/*', mode: 'logical', type: 'offset-files', layer: 'request', ascending: false, fixed: 1795400000003, queries: [{ physical: 'done/*[last()]/*[last()]/*[last()]', from: null, count: 1, ms: 2, fixes: true }, { physical: "done/17954/179540/*[name()<='1795400000003.json'][position()>last()-50]", from: null, count: 3, ms: 1, fixes: false }], read: 1, ended: 'left' }
+  const asked = { mrepo: 'local/host', offset: '1795400000010', number: 7 }
+  const value = { request: asked, command: 'crud/read done', ...history }
+  t.alike(valid(xpathRequest, value), { valid: true }, 'an example: valid as the type')
+  t.alike(valid(xpathRequest, { ...value, command: null, queries: [{ ...history.queries[0], ms: null, from: '{"folder":"17954"}' }], fixed: null }), { valid: true }, 'none measured, where the reading was said as text, a plain tree: valid too')
+  const rec = xpathRecordOf(history, asked, 'crud/read done', 1795400000011)
+  t.alike([rec.topic, rec.headers.valueType, XPATH_REQUEST_URI], ['/xpath/log', 'haiccing/base-package-runtime/xpath-request', uriOf(XPATH_REQUEST.name)], 'its topic, its value\'s type named')
+  t.alike(compatible(carrying(RECORD, XPATH_REQUEST.name), rec), { valid: true }, 'the record the execution writes: compatible with xpath-request/record')
 })
