@@ -50,6 +50,9 @@ contract one data structure with its metadata:
   `runtime/hooks.json`, `{ "type":
   "haiccing/base-package-runtime/hooks/record" }`, the hooks' topic, its
   document by transition.
+- **The XPath log**, `xpath/log.json`: `{ "type":
+  "haiccing/base-package-runtime/xpath-request/record" }`, a record
+  carrying an `XPathRequest` completed (composed by the rule).
 - **The other layers' topics**: `protocols.json`,
   `haiccing/base-package-protocol/active-protocols/record`;
   `packages/manifest.json`,

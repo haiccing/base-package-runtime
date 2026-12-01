@@ -22,6 +22,7 @@ The core types the runtime package declares, an AVRO schema each.
 | `variant.avsc` | `haiccing.basePackageRuntime.variant`. A variant names what is at its position, by its type's URI, registered in an mrepo's `avro` layer (`avro/variants/<position>`) for code that does not know it. This package's structure lays every mrepo's (`mrepo/`). |
 | `identity.avsc` | `haiccing.basePackageRuntime.identity`. An mrepo's identity, `{ uri }`, its own unique URI: the value of its runtime layer's identity topic (`/runtime/identity`), written at deploy. |
 | `script.avsc` | `haiccing.basePackageRuntime.script`. A script, `{ text }`: its text, a script file's bytes. |
+| `xpath-request.avsc` | `haiccing.basePackageRuntime.xpathRequest`. An XPathRequest completed, its whole history: the request that made it, its command, the logical query and how it was read, the offset it was fixed at, each physical query (its text, where the reading was, how many it gave, how long it took, whether it fixed it), how many were read, how it ended; a record of an mrepo's XPath log (`/xpath/log`). |
 | `hook/script.avsc` | `haiccing.basePackageRuntime.hook.script`, a declared variant of `script` (`hook/`): a hook, run by the runtime at a transition, each line its own request; the values of `hooks`. |
 
 Each is a type's schema, named by its URI in data names

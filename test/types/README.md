@@ -23,7 +23,8 @@ compatibility (`base-docs-avro`, "Build time and runtime apart").
   three request topics (`haicc/inbox`, `haicc/outbox`, `request/done`),
   `haiccing/base-package-runtime/request/record`; the runtime layer's
   identity, service state and hooks; the active protocols, the packages
-  manifest, the links' index, the types held, the registry link; none
+  manifest, the links' index, the types held, the registry link, the
+  XPath log; none
   for `request/pending/default` nor `request/execute`; each compatible
   with the variant type; no `mrepo/avro/types/`, nothing preloaded.
 - **The hooks**: the request module's `hooksRecord` compatible with
@@ -76,6 +77,10 @@ compatibility (`base-docs-avro`, "Build time and runtime apart").
   pointed to, no content; content that is no base64, or a value beside
   it, refused; a request with its attachments checked whole, the same
   after AVRO and back.
+
+- **The XPath log** (`xpath-request`): an example valid as the type;
+  the record the execution writes (`mrepo-base-execute`'s
+  `xpathRecordOf`) compatible with `xpath-request/record`.
 
 ## In situ
 
