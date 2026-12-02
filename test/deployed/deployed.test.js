@@ -108,6 +108,7 @@ test('the package deployed by a boot of the test\'s own: its avro layer laid in 
     t.alike(await indexOf(child), [{ mount: 'avro/registry/link', uri: 'local/avro-registry' }], 'its links\' index: its setup\'s, the registry link')
     t.alike((await indexOf(boot)).map(l => [l.mount, l.uri]).sort(), [['avro/registry/link', 'local/avro-registry'], ['main/avro-registry', 'local/avro-registry'], ['main/rt', 'local/rt']], 'the boot mrepo\'s index: its registry link, and each link it deployed, at its mount point')
     t.alike(JSON.parse((await repoOf(boot).read('/avro/variants/main/rt.json')).toString()), { type: `${ME}/link` }, 'the variant at the deploy\'s mount point, naming link')
+    t.alike([JSON.parse((await repoOf(boot).read('/avro/shortcuts/main/rt.json')).toString()), await repoOf(boot).find('/main/rt/.shortcuts.json'), (await repoOf(boot).find('/main/rt/.keep'))?.length, await repoOf(boot).find('/main/rt/.node.json')], [{ mrepo: 'local/rt' }, null, 0, null], 'its shortcut beside it, in the avro layer, the mrepo linked there; in main its folder alone, kept by an empty .keep')
     t.alike(await indexOf(registry), [], 'the registry\'s index: none, laid empty by its package')
     // a flat topic read logically, by the variant its package laid
     // (base-docs-xpath, "Structure at a medium transition"): the service
@@ -126,6 +127,8 @@ test('the package deployed by a boot of the test\'s own: its avro layer laid in 
     const readsIn = dir => { const l = streamOf(join(dir, 'xpath', 'log')); return new Set(l.list({ ascending: true }).map(o => `${l.read(o).value.layer} ${l.read(o).value.query}`)) }
     const read = readsIn(child)
     t.ok(['protocols *', 'runtime hooks/*', 'runtime service-state/*', 'packages manifest/*'].every(q => read.has(q)), `its actions' reads through exec.xpath, in its XPath log: ${[...read].sort().join('; ')}`)
+    const deploys = readsIn(boot)
+    t.ok(['main rt', 'links *'].every(q => deploys.has(q)), `the deploy's reads in the boot mrepo, through exec.xpath, in its XPath log (what is at the position, the links' index): ${[...deploys].sort().join('; ')}`)
 
     // a request through its runtime, taken in with no type check
     const s = await ask({ repo: child, op: 'status' })

@@ -12,25 +12,19 @@
       "name": "mount",
       "type": ["null", "string"],
       "default": null,
-      "doc": "its mount point's URI, the position it is at (main/host, avro/registry/link): what it is identified by in the index; none at the mount point itself. Read by the index's helper (relink: added and removed by it), linked and haicc/mrepos (main's links only)"
-    },
-    {
-      "name": "key",
-      "type": ["null", "string"],
-      "default": null,
-      "doc": "the link's own key, the one its shortcut in main names (a deploy's). Read by linked (a shortcut's link by its key), redeploy (the link keeps its key)"
+      "doc": "its mount point's URI, the position it is at (main/host, avro/registry/link): what it is identified by in the index, one link a mount; none at the mount point itself. Read by the index's helpers (relinked: added and removed by it; mountedAt: a link by its mount, XPath's walk and the boot protocol's child) and haicc/mrepos (main's links only)"
     },
     {
       "name": "at",
       "type": ["null", "string"],
       "default": null,
-      "doc": "the position in main that links to it, as written at main (host), while the shortcut in main uses it. Read by haicc/mrepos (each child's position)"
+      "doc": "the position in main that links to it, as written at main (host). Read by haicc/mrepos (each child's position)"
     },
     {
       "name": "folder",
       "type": ["null", "string"],
       "default": null,
-      "doc": "where the linked mrepo is on this machine, from this mrepo's own folder (../local/host). Read by linkOf (where a command sent on goes)"
+      "doc": "where the linked mrepo is on this machine, from this mrepo's own folder (../local/host). Read by linkOf (where a command sent on goes: XPath's walk, at a link)"
     },
     {
       "name": "how",

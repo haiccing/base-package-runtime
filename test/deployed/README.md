@@ -39,11 +39,14 @@ runtime asked for real. Its runtimes stopped and the folder removed.
   (its registry link), the boot mrepo's (its registry link and each
   link it deployed, at its mount point), the registry's (empty); the
   variant at the deploy's mount point in the boot mrepo, naming
-  `link`.
+  `link`, and its shortcut beside it, in the `avro` layer; in `main` its
+  folder alone, kept by an empty `.keep`.
 - **Every mrepo this package is in**: the boot mrepo and the schema
   registry, no types and the same variants.
 - **Its actions' reads, through `exec.xpath`** (`base-docs-xpath`,
-  "Where it holds"): each an `XPathRequest` in the child's XPath log, by
+  "Where it holds"): the deploy's in the boot mrepo's XPath log (what is
+  at the position, the links' index); each an `XPathRequest` in the
+  child's XPath log, by
   its layer and query: the active protocols (its boot hook's
   activations), its hooks and its service state (its commission's
   transitions), its packages manifest (the info extract).

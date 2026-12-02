@@ -17,7 +17,7 @@ import { typeOf, valid, compatible, readAs, is, uriOf, partsOf, primitiveOf, who
 import { avro } from '../../modules/pear-full-square/mycelium-value/index.js'
 import { asked, filled, understood, noted, measured, returned, requestRecord, identityRecord, hooksRecord, REQUEST as REQUEST_URI, IDENTITY_TYPE, wrapped, unread, FLAGS, NONE } from '../../modules/pear-full-square/mrepo-base-request/index.js'
 import { record as recordOf, next } from '../../modules/pear-full-square/mycelium-topic-folder/index.js'
-import { relink } from '../../modules/pear-full-square/mrepo-base-xpath/index.js'
+import { relinked } from '../../modules/pear-full-square/mrepo-base-xpath/index.js'
 import { xpathRecordOf, XPATH_REQUEST as XPATH_REQUEST_URI } from '../../modules/pear-full-square/mrepo-base-execute/index.js'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -47,6 +47,7 @@ const SCRIPT = schemaOf('script')
 const HOOK = schemaOf('hook/script')
 const LINK = schemaOf('link')
 const LINK_INDEX = schemaOf('link-index')
+const SHORTCUT = schemaOf('shortcut')
 const HOOKS = schemaOf('hooks')
 const XPATH_REQUEST = schemaOf('xpath-request')
 const STREAM = schemaOf('stream/record')
@@ -61,12 +62,13 @@ const script = typeOf(SCRIPT, named)
 const hook = typeOf(HOOK, named)
 const linkType = typeOf(LINK, named)
 const linkIndex = typeOf(LINK_INDEX, named)
+const shortcut = typeOf(SHORTCUT, named)
 const xpathRequest = typeOf(XPATH_REQUEST, named)
 const stream = typeOf(STREAM, named)
 const hooks = typeOf(HOOKS, named)
 // every type file the package declares, at any depth below types/, by its path
 const declared = (function all (rel) { const d = join(here, '..', '..', 'types', rel); return readdirSync(d).sort().flatMap(n => statSync(join(d, n)).isDirectory() ? all(rel ? `${rel}/${n}` : n) : n.endsWith('.avsc') ? [(rel ? `${rel}/${n}` : n).slice(0, -5)] : []) })('')
-const ALL = [JSON_, VALUE_TYPE, RECORD, ATTACHMENT, REQUEST, VARIANT, IDENTITY, SCRIPT, HOOK, LINK, LINK_INDEX, HOOKS, XPATH_REQUEST, STREAM]
+const ALL = [JSON_, VALUE_TYPE, RECORD, ATTACHMENT, REQUEST, VARIANT, IDENTITY, SCRIPT, HOOK, LINK, LINK_INDEX, SHORTCUT, HOOKS, XPATH_REQUEST, STREAM]
 // A carrier with its value: a variant of its base, the base's fields and
 // its value, of the value's own type or none (["null", T]: a record with no
 // value a tombstone, its topic's datum gone: base-docs-avro, "A delete, a
@@ -89,7 +91,7 @@ const DONE = { ...ARRIVED, form: FORM, processing: PROCESSED, returned: { status
 const FAILED = { ...ARRIVED, command: 'crud/update swarms', form: { ...FORM, action: 'update' }, processing: { ...PROCESSED, log: [{ time: '2026-11-26T10:00:00.120Z', level: 'error', event: 'request.failed', line: 'Refused at the door: no action crud update.' }] }, returned: { status: 'failed', message: 'Refused here: crud has no action update (create, read, delete).\nTo see what it offers: help/annotate swarms crud', attachments: [] } }
 
 test('the types the package declares: valid schemas, named by the package, documented throughout', (t) => {
-  t.alike(declared, ['attachment', 'hook/script', 'hooks', 'identity', 'json', 'link-index', 'link', 'record', 'request', 'script', 'stream/record', 'value-type/json', 'variant', 'xpath-request'], 'its types, at any depth below types/: a declared variant below its base\'s folder')
+  t.alike(declared, ['attachment', 'hook/script', 'hooks', 'identity', 'json', 'link-index', 'link', 'record', 'request', 'script', 'shortcut', 'stream/record', 'value-type/json', 'variant', 'xpath-request'], 'its types, at any depth below types/: a declared variant below its base\'s folder')
   t.alike(ALL.map(s => uriOf(s.name)).sort(), declared.map(d => `haiccing/base-package-runtime/${d}`).sort(), 'each name its URI')
   t.alike([record, request, attachment, variant, identity, script, hook].map(x => x.name), ['haiccing.basePackageRuntime.record', 'haiccing.basePackageRuntime.request', 'haiccing.basePackageRuntime.attachment', 'haiccing.basePackageRuntime.variant', 'haiccing.basePackageRuntime.identity', 'haiccing.basePackageRuntime.script', 'haiccing.basePackageRuntime.hook.script'], 'named by its organisation, its package, its name')
   t.alike([wholeOf(json).name, wholeOf(valueType).name], ['haiccing.basePackageRuntime.json', 'haiccing.basePackageRuntime.valueType.json'], 'json and its subtype: named (a logical type\'s name read by wholeOf)')
@@ -103,7 +105,7 @@ test('the types the package declares: valid schemas, named by the package, docum
   t.ok(is(stream, record).is, 'a stream\'s record is a record: one core type, its declared variant by storage')
   t.not(fingerprint(hook), fingerprint(script), 'a declared variant: its own name, its own fingerprint')
   t.absent(/"json"|\.json"/.test(JSON.stringify([REQUEST, ATTACHMENT, VARIANT, IDENTITY, SCRIPT, HOOK, LINK, LINK_INDEX, HOOKS])), 'no json elsewhere, no any: every field of a concrete type (the record\'s headers alone a map of it)')
-  t.alike([LINK.fields.map(f => f.name), LINK_INDEX.fields.map(f => f.name), HOOKS.fields.map(f => f.name)], [['uri', 'mount', 'key', 'at', 'folder', 'how', 'package', 'packages', 'layers', 'scripts', 'runtime', 'commission', 'service'], ['links'], ['hooks']], 'the link, its URI and what a mount point needs beside it; the documents, a named record of one field each, the array or the map')
+  t.alike([LINK.fields.map(f => f.name), LINK_INDEX.fields.map(f => f.name), HOOKS.fields.map(f => f.name)], [['uri', 'mount', 'at', 'folder', 'how', 'package', 'packages', 'layers', 'scripts', 'runtime', 'commission', 'service'], ['links'], ['hooks']], 'the link, its URI and what a mount point needs beside it; the documents, a named record of one field each, the array or the map')
   t.ok(LINK.fields.every(f => /Read by /.test(f.doc)), 'each of the link\'s fields: its reader named (or none yet)')
 })
 
@@ -265,19 +267,20 @@ test('the hooks: one record, the document by transition, each a hook; the reques
   t.alike(laid, ['boot', 'commission', 'initialise'], 'the hook files its structure lays, converted to one record as they are laid')
 })
 
-test('the links: the link and the links\' index; the index the package lays, its registry link; what relink writes, each compatible', async (t) => {
+test('the links: the link and the links\' index; the index the package lays, its registry link; what relinked writes, each compatible; the shortcut', async (t) => {
   const laid = JSON.parse(readFileSync(join(here, '..', '..', 'mrepo', 'links', 'first.json'), 'utf8'))
   t.alike([laid.topic, laid.offset, laid.headers.valueType], ['/links', null, 'haiccing/base-package-runtime/link-index'], 'the index it lays: its topic, its offset none (given as it is laid), its value\'s type')
   t.alike(compatible(carrying(RECORD, LINK_INDEX.name), laid), { valid: true }, 'compatible with link-index/record')
   t.alike(laid.value.links, [{ mount: 'avro/registry/link', uri: 'local/avro-registry' }], 'its setup\'s links: the registry link, at its mount point')
-  const reader = { select: async () => [['/links/1762732800000.json']], read: async () => Buffer.from(JSON.stringify({ ...laid, offset: 1762732800000 })) }
-  const deployed = { key: '5c1d4e5a-0000-4000-8000-000000000000', uri: 'local/host', at: 'host', how: 'deployed', folder: '../local/host', package: 'haiccing/base-component-haicc', packages: ['haiccing/base-package-runtime'], layers: { main: 'a1b2' }, scripts: [], runtime: { pid: 4242 }, commission: 'done', service: 'started' }
-  const rec = await relink(reader, [{ key: 'main/host', value: deployed }])
-  t.alike(compatible(carrying(RECORD, LINK_INDEX.name), rec), { valid: true }, 'what a deploy writes by relink: compatible with link-index/record')
+  const deployed = { uri: 'local/host', at: 'host', how: 'deployed', folder: '../local/host', package: 'haiccing/base-component-haicc', packages: ['haiccing/base-package-runtime'], layers: { main: 'a1b2' }, scripts: [], runtime: { pid: 4242 }, commission: 'done', service: 'started' }
+  const rec = relinked({ ...laid, offset: 1762732800000 }, [{ key: 'main/host', value: deployed }])
+  t.alike(compatible(carrying(RECORD, LINK_INDEX.name), rec), { valid: true }, 'what a deploy writes by relinked: compatible with link-index/record')
   t.alike(valid(linkIndex, rec.value), { valid: true }, 'its value, strictly: every field of the link')
   const link = JSON.parse(readFileSync(join(here, '..', '..', 'mrepo', 'avro', 'registry', 'link', 'first.json'), 'utf8'))
   t.alike([link.topic, link.offset, link.headers.valueType, compatible(carrying(RECORD, LINK.name), link)], ['/avro/registry/link', null, 'haiccing/base-package-runtime/link', { valid: true }], 'the registry link it lays: a laid record of link, compatible with link/record')
   t.alike(valid(linkType, { uri: 'local/avro-registry' }), { valid: true }, 'a link: its URI alone, the rest from their defaults')
+  t.alike(SHORTCUT.fields.map(f => f.name), ['mrepo'], 'the shortcut: the unique URI of the mrepo a position\'s data comes from')
+  t.alike(valid(shortcut, { mrepo: 'local/host' }), { valid: true }, 'what the runtime\'s handler writes at a link\'s position (avro/shortcuts/main/host): valid, strictly')
 })
 
 test('the XPath log: an XPathRequest completed, its history; an example valid as the type; the record the execution writes compatible with xpath-request/record', (t) => {

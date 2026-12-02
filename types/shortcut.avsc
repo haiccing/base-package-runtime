@@ -1,0 +1,12 @@
+{
+  "type": "record",
+  "name": "haiccing.basePackageRuntime.shortcut",
+  "doc": "A shortcut: a position in main whose data comes from another mrepo, registered as structure in an mrepo's avro layer (avro/shortcuts/main/<position>, the position as it is addressed), beside the variant there naming link. Written with that variant, in one commit, by the runtime's internal handler (link); read by XPath's walk, where a URI's chunk ends at a link",
+  "fields": [
+    {
+      "name": "mrepo",
+      "type": "string",
+      "doc": "the unique URI of the mrepo the position's data comes from (local/host, swarm-1/peer-1). Read by XPath's walk (where a command is sent on), the boot protocol's child (the child deployed there)"
+    }
+  ]
+}
