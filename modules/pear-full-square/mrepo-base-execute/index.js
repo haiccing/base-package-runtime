@@ -110,7 +110,8 @@ import { changes } from './lib/changes.js'
 // The XPath log's records: an XPathRequest completed, its history with the
 // request that made it ({ mrepo, offset, number }) and its command
 // (base-docs-xpath, "Single access point"; haiccing/base-package-runtime's
-// type); the record the composed xpath-request/record.
+// type); the record the composed xpath-request/record (its topic's
+// variant, xpath-request/stream/record: a stream's).
 export const XPATH_REQUEST = 'haiccing/base-package-runtime/xpath-request'
 export const xpathRecordOf = (history, request, command, offset = null) => record(`/${XPATH_LOG}`, XPATH_REQUEST, { request, command, ...history }, offset)
 // The XPathRequests a request made through exec.xpath, completed and kept as
@@ -305,10 +306,11 @@ export async function execute (ctx, { actions = {} } = {}) {
     const made = new Map()
     // The XPathRequests it makes through exec.xpath (a context its own: a
     // command run inside logs under its own action); its reads of the xpath
-    // layers are not kept.
+    // layers are not kept. A topic's slices as the batch flag in force says
+    // (--flags batch=<n>), its type's without it.
     const held = []
     const xpathOf = e => async (uri, { ascending = false } = {}) => {
-      const x = await query(e, Array.isArray(uri) ? uri : [uri], { mode: 'logical', ascending })
+      const x = await query(e, Array.isArray(uri) ? uri : [uri], { mode: 'logical', ascending, ...(flags.batch ? { batch: Number(flags.batch) } : {}) })
       if (x.layer !== XPATH) held.push(x)
       return x
     }

@@ -147,7 +147,8 @@ there: `null` then; anything else that goes wrong is thrown), `node`,
 `children`, `bytes` (the tree itself, for a query: the one node at a plain
 URI as the execution sees it, a node's children, a file's content),
 `xpath(uri, { ascending })` (a URI resolved by the runtime's XPath,
-`mrepo-base-xpath`'s `query` read logically: its `XPathRequest`, awaited,
+`mrepo-base-xpath`'s `query` read logically, a topic's slices as the
+request's `batch` flag says: its `XPathRequest`, awaited,
 the URI as a form holds it, its layer first; made for each context, a
 command run inside logging under its own action; each kept as its
 request ends, below), `put`,

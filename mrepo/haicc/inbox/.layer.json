@@ -1,5 +1,4 @@
 {
   "mode": "non-atomic",
-  "description": "Records posted to the mrepo.",
-  "structure": { "type": "offset-files", "levels": [5, 6], "batch": 50 }
+  "description": "Records posted to the mrepo."
 }

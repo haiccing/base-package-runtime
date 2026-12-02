@@ -21,7 +21,7 @@ compatibility (`base-docs-avro`, "Build time and runtime apart").
   as its `of` says (`avro/string`), in AVRO's binary a string's bytes.
 - **The variants its structure lays**: `mrepo/avro/variants/`, the
   three request topics (`haicc/inbox`, `haicc/outbox`, `request/done`),
-  `haiccing/base-package-runtime/request/record`; the runtime layer's
+  `haiccing/base-package-runtime/request/stream/record`; the runtime layer's
   identity, service state and hooks; the active protocols, the packages
   manifest, the links' index, the types held, the registry link, the
   XPath log; none
@@ -56,7 +56,8 @@ compatibility (`base-docs-avro`, "Build time and runtime apart").
 - **What the request module writes around it and beside it**: every
   record (`lib/record.js`) naming its value's type in its headers, its
   container compatible with the record, with its value the composed
-  record (`request/record`, `identity/record`): around a request, the
+  record (`request/record`, and `request/stream/record`, its topics'
+  variant; `identity/record`): around a request, the
   identity record, the next of a topic; an attachment's wrapper
   (`lib/attachment.js`), a value wrapped, a pointer, a wrapper built,
   each compatible with the attachment; a request with them, whole.
@@ -80,7 +81,9 @@ compatibility (`base-docs-avro`, "Build time and runtime apart").
 
 - **The XPath log** (`xpath-request`): an example valid as the type;
   the record the execution writes (`mrepo-base-execute`'s
-  `xpathRecordOf`) compatible with `xpath-request/record`.
+  `xpathRecordOf`) compatible with `xpath-request/record` and with
+  `xpath-request/stream/record`, its topic's variant; a flat topic's
+  reading (`topic-folder`) valid too.
 
 ## In situ
 

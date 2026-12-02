@@ -14,7 +14,7 @@ runtime asked for real. Its runtimes stopped and the folder removed.
   in (nothing preloaded); its variants at their positions, each what is
   there by its type's URI: the three request topics
   (`avro/variants/haicc/inbox.json`, `haicc/outbox`, `request/done`),
-  `haiccing/base-package-runtime/request/record`; the runtime layer's
+  `haiccing/base-package-runtime/request/stream/record`; the runtime layer's
   `runtime/identity` (`.../identity/record`), `runtime/service-state`
   (`haiccing/base-package-service/service-state/record`) and
   `runtime/hooks` (`.../hooks/record`); `protocols`, `packages/manifest`,
@@ -42,9 +42,17 @@ runtime asked for real. Its runtimes stopped and the folder removed.
   `link`.
 - **Every mrepo this package is in**: the boot mrepo and the schema
   registry, no types and the same variants.
+- **Its actions' reads, through `exec.xpath`** (`base-docs-xpath`,
+  "Where it holds"): each an `XPathRequest` in the child's XPath log, by
+  its layer and query: the active protocols (its boot hook's
+  activations), its hooks and its service state (its commission's
+  transitions), its packages manifest (the info extract).
 - **A request through its runtime**: taken in, done; one with a field
   its type does not name taken in all the same, done: no type checked
   at the inbox (internal is trusted).
+- **A protocol deactivated and activated again** (`protocol/deactivate`,
+  `protocol/activate`, by requests): each done, the active protocols
+  changed.
 - **Its validation tests**, run in it (`validate-in-situ`): passed.
 - **Torn down**, nothing left running.
 

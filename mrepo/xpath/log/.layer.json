@@ -1,5 +1,4 @@
 {
   "mode": "non-atomic",
-  "description": "The XPath log: an XPathRequest completed a record, its history, the request that made it named in it; written by the execution, committed at checkpoints.",
-  "structure": { "type": "offset-files", "levels": [5, 6], "batch": 50 }
+  "description": "The XPath log: an XPathRequest completed a record, its history, the request that made it named in it; written by the execution, committed at checkpoints."
 }

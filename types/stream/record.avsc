@@ -1,0 +1,51 @@
+{
+  "type": "record",
+  "name": "haiccing.basePackageRuntime.stream.record",
+  "doc": "A record of a stream, a declared variant of record: a topic stored a record a file named by its offset, in folders by its offset's digits (the first 5, then the first 6), read in batches of 50 from the latest back; a bucketed topic's variant names its content composed into it (request/stream/record). The same fields as the record; its storage what its name says, for the physical side (base-docs-xpath, \"Structure at a medium transition\")",
+  "fields": [
+    {
+      "name": "topic",
+      "type": [
+        "null",
+        "string"
+      ],
+      "default": null,
+      "doc": "the stream it is in or goes to"
+    },
+    {
+      "name": "key",
+      "type": [
+        "null",
+        "string"
+      ],
+      "default": null,
+      "doc": "its payload's key, a key of the exchange's own, where a record is found by one"
+    },
+    {
+      "name": "offset",
+      "type": [
+        "null",
+        "long"
+      ],
+      "default": null,
+      "doc": "its identity where it is: the milliseconds since the epoch when it arrived there, never two the same"
+    },
+    {
+      "name": "timestamp",
+      "type": {
+        "type": "long",
+        "logicalType": "timestamp-millis"
+      },
+      "doc": "when it was made"
+    },
+    {
+      "name": "headers",
+      "type": {
+        "type": "map",
+        "values": "haiccing.basePackageRuntime.json"
+      },
+      "default": {},
+      "doc": "its payload's and its own metadata, a JSON value each; a key the variant name of a declared subtype of json (the part of its URI before its core name json) in data-name form, unique among the family's json subtypes, its value of that subtype: valueType, the value's type (haiccing/base-package-runtime/value-type/json)"
+    }
+  ]
+}

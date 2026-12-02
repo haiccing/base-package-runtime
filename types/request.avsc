@@ -178,6 +178,15 @@
                     "type": "boolean",
                     "default": false,
                     "doc": "its URI read as its layer is stored"
+                  },
+                  {
+                    "name": "batch",
+                    "type": [
+                      "null",
+                      "string"
+                    ],
+                    "default": null,
+                    "doc": "how many records a topic's physical query fetches, a number written as text; none: the topic's type's (50)"
                   }
                 ]
               }
