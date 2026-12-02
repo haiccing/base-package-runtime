@@ -31,12 +31,13 @@ compatibility (`base-docs-avro`, "Build time and runtime apart").
   `hooks/record`, its value the hooks; the hook files its structure
   lays.
 - **The links**: the index it lays (`mrepo/links/first.json`, its
-  registry link) and what a deploy writes by `relink`
+  registry link) and what a deploy writes by `relinked`
   (`mrepo-base-xpath`), each compatible with `link-index/record`, its
   value valid strictly; the registry link it lays
   (`mrepo/avro/registry/link/first.json`) a laid record of `link`; a
   link of its URI alone valid; each of the link's fields its reader
-  named.
+  named; the shortcut, `{ mrepo }`, what the runtime's handler writes,
+  valid strictly.
 - **The laid first record** (`mrepo/runtime/service-state/first.json`):
   as a container only, compatible with the record, its offset null, its
   value's type the service package's; its value against that type where
