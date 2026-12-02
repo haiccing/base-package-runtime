@@ -1,6 +1,6 @@
 # Test report: haiccing/base-package-runtime
 
-The package passed its `full` set: all 25 units, 416 of 416 tests and 2757 of 2757 asserts.
+The package passed its `full` set: all 25 units, 417 of 417 tests and 2757 of 2757 asserts.
 
 | | |
 |---|---|
@@ -8,11 +8,11 @@ The package passed its `full` set: all 25 units, 416 of 416 tests and 2757 of 27
 | Set | `full` |
 | Result | passed |
 | Units | 25 of 25 passed |
-| Tests | 416 of 416 passed |
+| Tests | 417 of 417 passed |
 | Asserts | 2757 of 2757 passed |
-| Run | 2026-12-02 07:39 UTC |
+| Run | 2026-12-02 12:13 UTC |
 | Bare | v1.36.0 |
-| Content | `95cc7c8c7cf4390c85809827bf8a336eb8b692d6c70e92cb4e83c5ca89098297` |
+| Content | `f4b953eab91fcd01bd39032d941a566dc12fed50e13fcdd97c7203cbb889df41` |
 
 ## Units
 
@@ -25,16 +25,16 @@ The package passed its `full` set: all 25 units, 416 of 416 tests and 2757 of 27
 | `/test/code` | passed | 1 of 1 | 2 of 2 |
 | `/test/mrepo` | passed | 1 of 1 | 1 of 1 |
 | `/test/package` | passed | 1 of 1 | 1 of 1 |
-| `/test/modules/pear-full-square/mrepo-base-execute` | passed | 14 of 14 | 95 of 95 |
+| `/test/modules/pear-full-square/mrepo-base-execute` | passed | 14 of 14 | 97 of 97 |
 | `/test/modules/pear-full-square/mrepo-base-info` | passed | 11 of 11 | 92 of 92 |
 | `/test/modules/pear-full-square/mrepo-base-request` | passed | 42 of 42 | 368 of 368 |
 | `/test/modules/pear-full-square/mrepo-base-runtime` | passed | 14 of 14 | 82 of 82 |
-| `/test/modules/pear-full-square/mrepo-base-xpath` | passed | 12 of 12 | 129 of 129 |
-| `/test/modules/pear-full-square/mycelium-avro` | passed | 11 of 11 | 86 of 86 |
+| `/test/modules/pear-full-square/mrepo-base-xpath` | passed | 12 of 12 | 124 of 124 |
+| `/test/modules/pear-full-square/mycelium-avro` | passed | 12 of 12 | 91 of 91 |
 | `/test/modules/pear-full-square/mycelium-container-document` | passed | 1 of 1 | 8 of 8 |
 | `/test/modules/pear-full-square/mycelium-git` | passed | 144 of 144 | 804 of 804 |
 | `/test/modules/pear-full-square/mycelium-topic-folder` | passed | 10 of 10 | 54 of 54 |
-| `/test/modules/pear-full-square/mycelium-uri` | passed | 22 of 22 | 217 of 217 |
+| `/test/modules/pear-full-square/mycelium-uri` | passed | 22 of 22 | 215 of 215 |
 | `/test/modules/pear-full-square/mycelium-value` | passed | 3 of 3 | 16 of 16 |
 | `/test/modules/pear-full-square/mycelium-value-json` | passed | 1 of 1 | 3 of 3 |
 | `/test/modules/pear-full-square/mycelium-xpath` | passed | 25 of 25 | 170 of 170 |
