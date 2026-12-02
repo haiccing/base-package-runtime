@@ -6,7 +6,7 @@
     {
       "name": "type",
       "type": "string",
-      "doc": "the URI of the type of what is at the position: a topic's records (haiccing/base-package-runtime/request/record at the request layers), a link at its mount point (haiccing/base-package-runtime/link at main/host)"
+      "doc": "the URI of the type of what is at the position: a topic's records (haiccing/base-package-runtime/request/stream/record at the request layers, a stream's record), a link at its mount point (haiccing/base-package-runtime/link at main/host)"
     }
   ]
 }

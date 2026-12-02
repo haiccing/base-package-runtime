@@ -10,7 +10,42 @@ import { MAIN, SHORTCUTS, NODE, linkOf } from '../shortcut/index.js'
 // mode: how the URI is read: 'physical', as its layer is stored (the
 // reading when none is said); 'logical': a topic as its records, how it is
 // stored hidden.
-export const CONFIG = '.layer.json'
+// The variants: what is at each position of the mrepo, by its type's URI
+// (the avro layer's variants/<position>.json, { type }): an index, read once
+// an execution, the structure a walk meets (base-docs-xpath, "Structure at
+// a medium transition"). A position whose variant is a record subtype is a
+// topic: its records selected by its storage's structure type.
+const VARIANTS = 'variants'
+const indexes = new WeakMap()
+// log: none: a read of the avro layer's register, the query that uses it
+// logs its own
+export function variantsOf (exec) {
+  if (!indexes.has(exec)) {
+    indexes.set(exec, (async () => {
+      const index = {}
+      const root = await exec.node('avro')
+      const walk = async (node, at) => {
+        for (const [name, child] of (await exec.children(node)) ?? []) {
+          if (child.type === 'blob') {
+            if (!name.endsWith('.json')) continue
+            // catch: not a variant: none at that position
+            try { const v = JSON.parse((await exec.bytes(child)).toString()); if (typeof v?.type === 'string') index[[...at, name.slice(0, -5)].join('/')] = v.type } catch {}
+          } else await walk(child, [...at, name])
+        }
+      }
+      const variants = root && ((await exec.children(root)) ?? []).find(([n]) => n === VARIANTS)?.[1]
+      if (variants) await walk(variants, [])
+      return index
+    })())
+  }
+  return indexes.get(exec)
+}
+const isRecords = type => typeof type === 'string' && type.endsWith('/record')
+// A topic's storage by its type, fixed in code (the handler mapping:
+// type-handlers): a stream's record in folders by its offset's digits, 5
+// then 6; any other record in its folder itself; read in slices of 50 (a
+// reading's batch, where it says another).
+const storageOf = type => (type.endsWith('/stream/record') ? { type: 'offset-files', levels: [5, 6], batch: 50 } : { type: 'topic-folder', batch: 50 })
 // query: a request's URI as its XPathRequest (mycelium-xpath), the one way
 // an mrepo is queried: made from the URI, fulfilled as it is read (a node
 // set, logical; its slices fetched by physical queries as the reading needs
@@ -26,12 +61,14 @@ export const CONFIG = '.layer.json'
 //    metadata()     its: the logical query, its physical translation
 // log: query, when it is made (its URI, how it is read); its batches, through exec.step (batch)
 // (ascending: a topic read from its earliest on; when not said, from its latest back)
+// (batch: how many records a topic's physical query fetches, when not its
+// type's: the request's batch flag, exec.xpath's)
 // What a step of a query says of itself, as a line: its facts, each its
 // name and its value (the engine gives them by name; a structure of their
 // own for a query's log: later).
 const said = d => (typeof d === 'string' ? d : `${Object.entries(d ?? {}).map(([k, v]) => `${k} ${typeof v === 'string' ? v : JSON.stringify(v)}`).join(', ')}.`)
 
-export async function query (exec, uri, { mode = 'physical', ascending = false } = {}) {
+export async function query (exec, uri, { mode = 'physical', ascending = false, batch } = {}) {
   const whole = joined(segmented(uri))
   if (whole === ROOT) throw new Error('not a node: . (the mrepo itself; a layer first: main)')
   const [layer, ...steps] = stepsOf(whole)
@@ -102,8 +139,8 @@ export async function query (exec, uri, { mode = 'physical', ascending = false }
     // stored), each seen in the request's log (batch). A layer's
     // structure type: a plain tree, read as it is: logical = physical.
     // Read logically, a topic: the layer itself or the first of the URI's
-    // plain leading names whose folder says a structure of records (its
-    // config, the physical side's file). Its node set is fixed by the
+    // plain leading names whose variant names records (its type, the
+    // storage's). Its node set is fixed by the
     // topic's latest offset now (one physical query, seen as a batch is),
     // and its batches come from that structure's generator.
     const logical = steps.join('/')
@@ -118,19 +155,33 @@ export async function query (exec, uri, { mode = 'physical', ascending = false }
     })
     let topic = null
     if (mode === 'logical') {
+      const variants = await variantsOf(exec)
       let [node, at] = [root, []]
-      // (a folder, whatever holds it: a tree, a layer's branches)
-      for (let i = 0; node && node.type !== 'blob'; i++) {
-        const structure = (await hidden(node, CONFIG, `/${at.join('/')}`))?.structure
-        if (structure?.type === 'offset-files') { topic = { levels: [5, 6], batch: 50, ...structure, topic: at.join('/'), extension: 'json' }; break }
+      // (a folder, whatever holds it: a tree, a layer's branches; walked on
+      // by plain names through folders that are absent, so a topic whose
+      // folder is not there yet, its variant laid, is a topic with no
+      // record, not a plain tree)
+      for (let i = 0; !node || node.type !== 'blob'; i++) {
+        // a position whose variant names records: a topic, its storage by
+        // its type (a stream's record, stream/record: in folders by its
+        // offset's digits; any other: a flat topic, in its folder itself)
+        const variant = variants[[layer, ...at].join('/')]
+        if (isRecords(variant)) {
+          topic = { ...storageOf(variant), ...(batch ? { batch } : {}), topic: at.join('/'), extension: 'json', variant }
+          break
+        }
         if (i >= steps.length || !isName(steps[i])) break
-        node = (await listing(node))?.find(([n]) => n === steps[i])?.[1] ?? null
+        node = node ? (await listing(node))?.find(([n]) => n === steps[i])?.[1] ?? null : null
         at = [...at, steps[i]]
       }
     }
     // a topic is fixed at its latest offset as it is made: that physical
     // query its history's first (fixes)
     const fix = topic && (async q => {
+      if (topic.type === 'topic-folder') {
+        const names = (await q(`${topic.topic}/*`, null)).found.map(f => f.path.slice(f.path.lastIndexOf('/') + 1)).filter(n => /^\d{13}\.json$/.test(n))
+        return names.length ? Math.max(...names.map(n => Number(n.slice(0, 13)))) : null
+      }
       const latest = [topic.topic, ...Array(topic.levels.length + 1).fill('*[last()]')].filter(Boolean).join('/')
       const there = (await q(latest, null)).found[0]
       return there ? Number(there.path.slice(there.path.lastIndexOf('/') + 1, -(topic.extension.length + 1))) : null

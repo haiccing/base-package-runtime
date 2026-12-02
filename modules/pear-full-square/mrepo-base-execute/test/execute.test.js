@@ -3,7 +3,7 @@ import fs, { mkdtempSync, rmSync, mkdirSync, existsSync } from 'bare-fs'
 import { join } from 'bare-path'
 import { tmpdir } from 'bare-os'
 import { p2pgitBackend, openRepo, writer } from 'mycelium-git'
-import { request, internal, drain, principals, ensure, drop, post, layer, requestRecord, asked, returned, outboxOf, inboxOf, streamOf, AUTHOR, PENDING, EXECUTE, DONE, NONE, INBOX, OUTBOX } from 'mrepo-base-request'
+import { request, internal, drain, principals, ensure, drop, post, layer, requestRecord, asked, returned, outboxOf, inboxOf, streamOf, latestOf, AUTHOR, PENDING, EXECUTE, DONE, NONE, INBOX, OUTBOX } from 'mrepo-base-request'
 import { nameOf } from 'mycelium-topic-folder'
 import { execute, executed, failed, branchOf, LISTED, XPATH_LOG, XPATH_REQUEST, xpathRecordOf } from '../index.js'
 import { primitiveOf, typeOf } from 'mycelium-avro'
@@ -71,6 +71,17 @@ const actions = {
       if (exec.resumed) return 'Waited.'
       await (await exec.xpath('main/*')).take(1)
       return exec.wait(async () => 'Done.')
+    },
+    // a topic's latest, as an action reads it (mrepo-base-request's
+    // latestOf): through exec.xpath, the real query
+    latest: async (exec, { args: [topic] }) => { const r = await latestOf(exec, topic); return r === null ? 'None.' : `Latest: ${JSON.stringify(r.value)}.` },
+    // a flat topic read logically (its variant), the latest two taken: its
+    // slices as the batch flag says
+    notes: async (exec) => {
+      const x = await exec.xpath('main/notes/*')
+      const two = await x.take(2)
+      const slices = x.history().queries.filter(q => !q.fixes).length
+      return `Latest: ${(await two[0].content()).value.n}, then ${(await two[1].content()).value.n}; ${slices} ${slices === 1 ? 'slice' : 'slices'}.`
     },
     // the xpath layers read: not kept
     logread: async (exec) => { await (await exec.xpath('xpath/log/*')).all(); return 'Read the log.' },
@@ -151,7 +162,7 @@ test('failed: what stopped it said, its causes; nothing of it kept; an action th
   t.alike([r.processing.changed, r.processing.metrics.puts], [[], 1], 'nothing changed; its metrics still its own')
   t.alike((await own(ctx, 'note/quiet .')).returned.message, 'Failed, nothing of it kept.\nnothing said: note/quiet answers with what happened, in words', 'an action says what happened')
   t.alike((await own(ctx, 'note/old .')).returned.message, 'Failed, nothing of it kept.\nnot a log entry: note.old.old (what happened, said: a line)', 'a log entry is a line')
-  t.alike((await own(ctx, 'note/nope .')).returned.message, 'Refused, nothing run.\nno action: note nope (ask, askBreak, askWait, attach, both, break, carry, garbled, get, job, later, logread, many, noted, notedLater, old, passes, put, quiet, reads, relay, spoil, there, twice)', 'an action there is none of: refused')
+  t.alike((await own(ctx, 'note/nope .')).returned.message, 'Refused, nothing run.\nno action: note nope (ask, askBreak, askWait, attach, both, break, carry, garbled, get, job, later, latest, logread, many, noted, notedLater, notes, old, passes, put, quiet, reads, relay, spoil, there, twice)', 'an action there is none of: refused')
 })
 
 test('from the inbox: nothing of activation, no gate for now: run, sent back', async (t) => {
@@ -171,7 +182,7 @@ test('a command run in the execution: its answer its own, the flags in force wit
   t.alike(lines(r), [['verbose', 'note.get.read', 'Read a.txt, 5 bytes. (N ms; 1 read)']], 'its entries under its own name, as much as the flag in force asks')
   t.alike(r.processing.continuation, { at: '.', script: 'haicc . note/get a\n' }, 'what whoever asked goes on with')
   const bad = await own(ctx, 'note/both . note/get a --flags nope')
-  t.alike(bad.returned.message, 'Failed, nothing of it kept.\nnot run: no flag: nope (layer, log, physical)', 'what its flags keep from being run: said, as at the door')
+  t.alike(bad.returned.message, 'Failed, nothing of it kept.\nnot run: no flag: nope (batch, layer, log, physical)', 'what its flags keep from being run: said, as at the door')
 })
 
 test('sent on: the command in a subrequest carrying its parent, the flags in force in its line; the principal waiting, resume false; its continuation back through the inbox: returned with the answer, the request it became linked', async (t) => {
@@ -335,6 +346,35 @@ test('exec.xpath: a URI resolved by the runtime\'s XPath, its XPathRequest; each
   const inner = await own(ctx, 'note/both . --flags log=verbose -- note/ask .')
   t.ok(lines(inner).some(([, event]) => event === 'note.ask.batch'), 'a command run inside: its queries under its own action')
   t.is(log().length, 4, 'and kept')
+})
+
+test('exec.xpath: a flat topic by its variant, the latest first; its slices as the request\'s batch flag says, its type\'s without it', async (t) => {
+  const ctx = await mrepo(t)
+  const m = await ctx.writer.change('main')
+  for (const n of [1, 2, 3]) { const offset = 1795400000000 + n; await m.put(`/notes/${offset}.json`, Buffer.from(JSON.stringify({ topic: '/main/notes', offset, headers: { valueType: 'haiccing/x/note' }, value: { n } }))) }
+  await m.commit('Its notes', { author: AUTHOR })
+  const a = await ctx.writer.change('avro')
+  await a.put('/variants/main/notes.json', Buffer.from(JSON.stringify({ type: 'haiccing/x/note/record' })))
+  await a.commit('Its variant', { author: AUTHOR })
+  t.is((await own(ctx, 'note/notes .')).returned.message, 'Latest: 3, then 2; 1 slice.', 'the latest first; one slice, its type\'s batch')
+  t.is((await own(ctx, 'note/notes . --flags batch=1')).returned.message, 'Latest: 3, then 2; 2 slices.', 'batch=1: a slice a record')
+})
+
+test('latestOf in a real execution, the real query: the latest; none; a tombstone as it is; no variant refused; its folder absent, none', async (t) => {
+  const ctx = await mrepo(t)
+  const m = await ctx.writer.change('main')
+  for (const n of [1, 2]) { const offset = 1795400000000 + n; await m.put(`/notes/${offset}.json`, Buffer.from(JSON.stringify({ topic: '/main/notes', offset, headers: { valueType: 'haiccing/x/note' }, value: { n } }))) }
+  await m.put('/gone/1795400000001.json', Buffer.from(JSON.stringify({ topic: '/main/gone', offset: 1795400000001, headers: { valueType: 'haiccing/x/note' }, value: null })))
+  await m.put('/plain/1795400000001.json', Buffer.from(JSON.stringify({ value: { n: 1 } })))
+  await m.commit('Its notes', { author: AUTHOR })
+  const a = await ctx.writer.change('avro')
+  for (const v of ['notes', 'gone', 'later']) await a.put(`/variants/main/${v}.json`, Buffer.from(JSON.stringify({ type: 'haiccing/x/note/record' })))
+  await a.commit('Their variants', { author: AUTHOR })
+  const said = async topic => (await own(ctx, `note/latest . ${topic}`)).returned.message
+  t.is(await said('/main/notes'), 'Latest: {"n":2}.', 'the latest')
+  t.is(await said('/main/gone'), 'Latest: null.', 'a tombstone: as it is, its reader treats it as none')
+  t.is(await said('/main/later'), 'None.', 'its variant laid, its folder absent: none')
+  t.ok((await said('/main/plain')).includes('no topic: /main/plain (no variant there)'), 'no variant: refused, never read as a folder')
 })
 
 test('exec.xpath: none kept where there is no folder for it, or no checkpoint (git storage)', async (t) => {

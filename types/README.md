@@ -5,6 +5,7 @@ The core types the runtime package declares, an AVRO schema each.
 ## Links
 
 - [hook](hook/)
+- [stream](stream/)
 - [value-type](value-type/)
 
 ## Types
@@ -23,6 +24,7 @@ The core types the runtime package declares, an AVRO schema each.
 | `identity.avsc` | `haiccing.basePackageRuntime.identity`. An mrepo's identity, `{ uri }`, its own unique URI: the value of its runtime layer's identity topic (`/runtime/identity`), written at deploy. |
 | `script.avsc` | `haiccing.basePackageRuntime.script`. A script, `{ text }`: its text, a script file's bytes. |
 | `xpath-request.avsc` | `haiccing.basePackageRuntime.xpathRequest`. An XPathRequest completed, its whole history: the request that made it, its command, the logical query and how it was read, the offset it was fixed at, each physical query (its text, where the reading was, how many it gave, how long it took, whether it fixed it), how many were read, how it ended; a record of an mrepo's XPath log (`/xpath/log`). |
+| `stream/record.avsc` | `haiccing.basePackageRuntime.stream.record`, a declared variant of `record` (`stream/`): a record of a stream, its topic stored in folders by its offset's digits; a bucketed topic's variant names its content composed into it (`request/stream/record`). |
 | `hook/script.avsc` | `haiccing.basePackageRuntime.hook.script`, a declared variant of `script` (`hook/`): a hook, run by the runtime at a transition, each line its own request; the values of `hooks`. |
 
 Each is a type's schema, named by its URI in data names
@@ -109,8 +111,9 @@ but `json`, an encapsulated type (`base-docs-avro`, "Data shapes").
   request in, the same out.
 - **The variant names what is at its position** (`base-docs-avro`,
   "Data shapes"): `{ "type": <URI> }`, no fingerprint; its file named by
-  the position as it is addressed. Read by nothing at runtime: code that
-  writes its own topics knows their types.
+  the position as it is addressed. Read at runtime by XPath, a topic
+  recognised by its variant, so by every action that reads a topic; the
+  runtime's own code knows its topics' types and does not read them.
 - **The identity and the hooks**: `identity`, the value of the runtime
   layer's identity topic; `script`, a script's text, and `hook/script`,
   its declared variant, a hook, its type naming its handler, the

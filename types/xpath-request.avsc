@@ -20,7 +20,7 @@
     { "name": "command", "type": ["null", "string"], "default": null, "doc": "the request's command, the line as typed; none: it carried none" },
     { "name": "query", "type": "string", "doc": "the logical query, its steps below its layer" },
     { "name": "mode", "type": "string", "doc": "how it was read: logical (a topic as its records) or physical (as it is stored)" },
-    { "name": "type", "type": "string", "doc": "the storage's structure type it was read by: tree, offset-files" },
+    { "name": "type", "type": "string", "doc": "the storage's structure type it was read by: tree, offset-files, topic-folder" },
     { "name": "layer", "type": ["null", "string"], "default": null, "doc": "the layer it was made over" },
     { "name": "ascending", "type": "boolean", "default": false, "doc": "a topic read from its earliest on; false: from its latest back" },
     { "name": "fixed", "type": ["null", "long"], "default": null, "doc": "the offset it was fixed at, a topic's latest when it was made; none: a plain tree, or a topic with nothing in it" },

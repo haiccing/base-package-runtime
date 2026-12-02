@@ -49,6 +49,7 @@ const LINK = schemaOf('link')
 const LINK_INDEX = schemaOf('link-index')
 const HOOKS = schemaOf('hooks')
 const XPATH_REQUEST = schemaOf('xpath-request')
+const STREAM = schemaOf('stream/record')
 const json = typeOf(JSON_, named)
 const valueType = typeOf(VALUE_TYPE, named)
 const record = typeOf(RECORD, named)
@@ -61,10 +62,11 @@ const hook = typeOf(HOOK, named)
 const linkType = typeOf(LINK, named)
 const linkIndex = typeOf(LINK_INDEX, named)
 const xpathRequest = typeOf(XPATH_REQUEST, named)
+const stream = typeOf(STREAM, named)
 const hooks = typeOf(HOOKS, named)
 // every type file the package declares, at any depth below types/, by its path
 const declared = (function all (rel) { const d = join(here, '..', '..', 'types', rel); return readdirSync(d).sort().flatMap(n => statSync(join(d, n)).isDirectory() ? all(rel ? `${rel}/${n}` : n) : n.endsWith('.avsc') ? [(rel ? `${rel}/${n}` : n).slice(0, -5)] : []) })('')
-const ALL = [JSON_, VALUE_TYPE, RECORD, ATTACHMENT, REQUEST, VARIANT, IDENTITY, SCRIPT, HOOK, LINK, LINK_INDEX, HOOKS, XPATH_REQUEST]
+const ALL = [JSON_, VALUE_TYPE, RECORD, ATTACHMENT, REQUEST, VARIANT, IDENTITY, SCRIPT, HOOK, LINK, LINK_INDEX, HOOKS, XPATH_REQUEST, STREAM]
 // A carrier with its value: a variant of its base, the base's fields and
 // its value, of the value's own type or none (["null", T]: a record with no
 // value a tombstone, its topic's datum gone: base-docs-avro, "A delete, a
@@ -87,7 +89,7 @@ const DONE = { ...ARRIVED, form: FORM, processing: PROCESSED, returned: { status
 const FAILED = { ...ARRIVED, command: 'crud/update swarms', form: { ...FORM, action: 'update' }, processing: { ...PROCESSED, log: [{ time: '2026-11-26T10:00:00.120Z', level: 'error', event: 'request.failed', line: 'Refused at the door: no action crud update.' }] }, returned: { status: 'failed', message: 'Refused here: crud has no action update (create, read, delete).\nTo see what it offers: help/annotate swarms crud', attachments: [] } }
 
 test('the types the package declares: valid schemas, named by the package, documented throughout', (t) => {
-  t.alike(declared, ['attachment', 'hook/script', 'hooks', 'identity', 'json', 'link-index', 'link', 'record', 'request', 'script', 'value-type/json', 'variant', 'xpath-request'], 'its types, at any depth below types/: a declared variant below its base\'s folder')
+  t.alike(declared, ['attachment', 'hook/script', 'hooks', 'identity', 'json', 'link-index', 'link', 'record', 'request', 'script', 'stream/record', 'value-type/json', 'variant', 'xpath-request'], 'its types, at any depth below types/: a declared variant below its base\'s folder')
   t.alike(ALL.map(s => uriOf(s.name)).sort(), declared.map(d => `haiccing/base-package-runtime/${d}`).sort(), 'each name its URI')
   t.alike([record, request, attachment, variant, identity, script, hook].map(x => x.name), ['haiccing.basePackageRuntime.record', 'haiccing.basePackageRuntime.request', 'haiccing.basePackageRuntime.attachment', 'haiccing.basePackageRuntime.variant', 'haiccing.basePackageRuntime.identity', 'haiccing.basePackageRuntime.script', 'haiccing.basePackageRuntime.hook.script'], 'named by its organisation, its package, its name')
   t.alike([wholeOf(json).name, wholeOf(valueType).name], ['haiccing.basePackageRuntime.json', 'haiccing.basePackageRuntime.valueType.json'], 'json and its subtype: named (a logical type\'s name read by wholeOf)')
@@ -98,6 +100,7 @@ test('the types the package declares: valid schemas, named by the package, docum
   t.alike(ATTACHMENT.fields.map(f => f.name), ['name', 'type', 'content', 'at'], 'the attachment, a wrapper: what it is, its content\'s type, its content as bytes, or where its value is')
   t.alike([IDENTITY, SCRIPT, HOOK].map(s => s.fields.map(f => f.name)), [['uri'], ['text'], ['text']], 'the identity, { uri }; a script and a hook, { text }')
   t.ok(is(hook, script).is, 'a hook is a script: one core type, its declared variant')
+  t.ok(is(stream, record).is, 'a stream\'s record is a record: one core type, its declared variant by storage')
   t.not(fingerprint(hook), fingerprint(script), 'a declared variant: its own name, its own fingerprint')
   t.absent(/"json"|\.json"/.test(JSON.stringify([REQUEST, ATTACHMENT, VARIANT, IDENTITY, SCRIPT, HOOK, LINK, LINK_INDEX, HOOKS])), 'no json elsewhere, no any: every field of a concrete type (the record\'s headers alone a map of it)')
   t.alike([LINK.fields.map(f => f.name), LINK_INDEX.fields.map(f => f.name), HOOKS.fields.map(f => f.name)], [['uri', 'mount', 'key', 'at', 'folder', 'how', 'package', 'packages', 'layers', 'scripts', 'runtime', 'commission', 'service'], ['links'], ['hooks']], 'the link, its URI and what a mount point needs beside it; the documents, a named record of one field each, the array or the map')
@@ -210,6 +213,7 @@ test('what the request module writes around a request and beside it, checked at 
     t.alike(compatible(record, envelope), { valid: true }, `${what}: its container compatible with the record`)
     t.is(rec.headers.valueType, 'haiccing/base-package-runtime/request', `${what}: its headers name its value's type, the request`)
     t.alike(compatible(carrying(RECORD, REQUEST.name), rec), { valid: true }, `${what}: with its value, compatible with request/record`)
+    t.alike(compatible(carrying(STREAM, REQUEST.name), rec), { valid: true }, `${what}: and with request/stream/record, its topic's variant`)
   }
   const any = recordOf('/t', 'avro/long', 3)
   t.is(any.headers.valueType, 'avro/long', 'any record: its value\'s type named')
@@ -229,9 +233,9 @@ test('the variants the package\'s structure lays into an mrepo\'s avro layer: th
   const files = (function all (rel) { return readdirSync(join(part, 'variants', rel)).sort().flatMap(n => statSync(join(part, 'variants', rel, n)).isDirectory() ? all(rel ? `${rel}/${n}` : n) : [rel ? `${rel}/${n}` : n]) })('')
   const of = Object.fromEntries(files.map(f => [f, JSON.parse(readFileSync(join(part, 'variants', f), 'utf8'))]))
   t.alike(of, {
-    'haicc/inbox.json': { type: 'haiccing/base-package-runtime/request/record' },
-    'haicc/outbox.json': { type: 'haiccing/base-package-runtime/request/record' },
-    'request/done.json': { type: 'haiccing/base-package-runtime/request/record' },
+    'haicc/inbox.json': { type: 'haiccing/base-package-runtime/request/stream/record' },
+    'haicc/outbox.json': { type: 'haiccing/base-package-runtime/request/stream/record' },
+    'request/done.json': { type: 'haiccing/base-package-runtime/request/stream/record' },
     'runtime/hooks.json': { type: 'haiccing/base-package-runtime/hooks/record' },
     'runtime/identity.json': { type: 'haiccing/base-package-runtime/identity/record' },
     'runtime/service-state.json': { type: 'haiccing/base-package-service/service-state/record' },
@@ -240,8 +244,8 @@ test('the variants the package\'s structure lays into an mrepo\'s avro layer: th
     'links.json': { type: 'haiccing/base-package-runtime/link-index/record' },
     'avro/types.json': { type: 'haiccing/base-component-avro-registry/held-types/record' },
     'avro/registry/link.json': { type: 'haiccing/base-package-runtime/link/record' },
-    'xpath/log.json': { type: 'haiccing/base-package-runtime/xpath-request/record' }
-  }, 'at their positions, as they are addressed: the three request topics, a record carrying a request; the runtime layer\'s identity, service state and hooks; the active protocols, the packages manifest, the links\' index, the types held, the registry link, the XPath log, each its records\' type, the type its content\'s package\'s; none for request/pending/default nor request/execute (folders)')
+    'xpath/log.json': { type: 'haiccing/base-package-runtime/xpath-request/stream/record' }
+  }, 'at their positions, as they are addressed: the three request topics, a stream\'s record carrying a request (request/stream/record); the runtime layer\'s identity, service state and hooks; the active protocols, the packages manifest, the links\' index, the types held, the registry link, the XPath log, each its records\' type, the type its content\'s package\'s; none for request/pending/default nor request/execute (folders)')
   for (const f of files) t.alike(compatible(variant, of[f]), { valid: true }, `${f}: compatible with the variant type`)
 })
 
@@ -285,4 +289,7 @@ test('the XPath log: an XPathRequest completed, its history; an example valid as
   const rec = xpathRecordOf(history, asked, 'crud/read done', 1795400000011)
   t.alike([rec.topic, rec.headers.valueType, XPATH_REQUEST_URI], ['/xpath/log', 'haiccing/base-package-runtime/xpath-request', uriOf(XPATH_REQUEST.name)], 'its topic, its value\'s type named')
   t.alike(compatible(carrying(RECORD, XPATH_REQUEST.name), rec), { valid: true }, 'the record the execution writes: compatible with xpath-request/record')
+  t.alike(compatible(carrying(STREAM, XPATH_REQUEST.name), rec), { valid: true }, 'and with xpath-request/stream/record, its topic\'s variant')
+  const flat = { ...value, query: 'service-state/*', type: 'topic-folder', layer: 'runtime', queries: [{ physical: "service-state/*[name()<='1795400000003.json'][position()>last()-50]", from: null, count: 3, ms: 1, fixes: false }] }
+  t.alike(valid(xpathRequest, flat), { valid: true }, 'a flat topic\'s reading (topic-folder): valid too')
 })

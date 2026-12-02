@@ -4,7 +4,8 @@
 // The proof of the request structure in the runtime alone: a request in
 // (a record around it, taken in with no type check: internal is trusted),
 // the same request out, returned. And what stops a runtime: a boot hook
-// that fails; and what does not: no avro layer, no type held.
+// that fails; and what does not: no avro layer, no type held (its own
+// streams kept by storage hardcoded, no variant read).
 import test from '../../modules/node_modules/brittle/index.js'
 import process from '../../modules/node_modules/bare-process/index.js'
 import { spawn, spawnSync } from '../../modules/node_modules/bare-subprocess/index.js'
@@ -35,8 +36,8 @@ async function mrepo (work, { hook = null, avro = true } = {}) {
   await backend.init()
   const w = writer(backend)
   for (const l of ['main', 'runtime', 'protocols', INBOX_LAYER, OUTBOX_LAYER, 'request/pending/default', 'request/execute', 'request/done']) await w.createLayer(l, `Create ${l}`, { author })
-  // each layer's own config, the package's (mrepo/<layer>/.layer.json): a
-  // streaming layer's structure declared there
+  // each layer's own config, the package's (mrepo/<layer>/.layer.json): its
+  // mode, what it is for (its storage the runtime's own, hardcoded)
   for (const l of [INBOX_LAYER, OUTBOX_LAYER, 'request/done']) {
     const c = await w.change(l)
     await c.put('/.layer.json', readFileSync(join(pkg, 'mrepo', l, '.layer.json')))
@@ -55,7 +56,7 @@ async function mrepo (work, { hook = null, avro = true } = {}) {
   await w.createLayer('avro', 'Create avro', { author })
   const a = await w.change('avro')
   await a.put('/.layer.json', readFileSync(join(pkg, 'mrepo', 'avro', '.layer.json')))
-  for (const p of ['haicc/inbox', 'haicc/outbox', 'request/done', 'runtime/identity', 'runtime/service-state', 'runtime/hooks', 'protocols', 'packages/manifest', 'links', 'avro/types', 'avro/registry/link']) await a.put(`/variants/${p}.json`, readFileSync(join(pkg, 'mrepo', 'avro', 'variants', `${p}.json`)))
+  for (const p of ['haicc/inbox', 'haicc/outbox', 'request/done', 'runtime/identity', 'runtime/service-state', 'runtime/hooks', 'protocols', 'packages/manifest', 'links', 'avro/types', 'avro/registry/link', 'xpath/log']) await a.put(`/variants/${p}.json`, readFileSync(join(pkg, 'mrepo', 'avro', 'variants', `${p}.json`)))
   await a.commit('Its variants', { author })
   return backend
 }
@@ -117,12 +118,13 @@ test('the runtime: started, answering, stopped', { timeout: 60000 }, async (t) =
       returned: { status: 'failed', message: back.value.returned.message, attachments: [] }
     }, 'the same request: its line as typed, who asked; its number, given as it was queued (the runtime\'s own the first); its form as understood, its flags each its type; returned failed')
     t.is(back.value.returned.message.split('\n').slice(0, 2).join('\n'), 'Failed, nothing of it kept.\nnot a package of this mrepo: haiccing/x', 'run, nothing of activation asked: it failed as it ran, why said')
-    t.alike(back.value.processing.log.map(e => [e.level, e.event]), [['error', 'request.failed']], 'what stopped it in its log')
+    // (its manifest read through exec.xpath: at log=debug its query in the log too)
+    t.alike(back.value.processing.log.filter(e => e.level === 'error').map(e => [e.level, e.event]), [['error', 'request.failed']], 'what stopped it in its log')
     t.alike(Object.keys(back.value.processing.metrics), ['ms', 'reads', 'selects', 'puts', 'removes', 'commits'], 'and its metrics')
     const kept = await layer({ repo }, 'request/done').read(nameOf(offset))
     t.alike([kept.topic, kept.offset, kept.value], ['/request/done', offset, back.value], 'the same in request/done')
     t.is((await send(work, backend, 'crud/read .')).back.value.returned.message, 'Refused, nothing run.\nno protocol: crud (runtime)', 'a protocol it does not have: refused at the door, said with those loaded')
-    t.is((await send(work, backend, 'runtime/run . x --flags nope')).back.value.returned.message, 'Not run: its flags.\nno flag: nope (layer, log, physical)', 'a flag there is none of: not run, said')
+    t.is((await send(work, backend, 'runtime/run . x --flags nope')).back.value.returned.message, 'Not run: its flags.\nno flag: nope (batch, layer, log, physical)', 'a flag there is none of: not run, said')
     // no type checked at the inbox: internal is trusted
     t.is((await send(work, backend, 'runtime/run . x', { more: 1 })).back.value.returned.message.split('\n')[1], 'not a package\'s entry: x (packages/<org>/<package>/<target>)', 'a field its type does not have: taken in all the same, checked against its API alone, run')
     t.ok((await ask({ work, op: 'stop' }))?.stopping, 'asked to stop')

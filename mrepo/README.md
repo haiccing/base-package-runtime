@@ -35,13 +35,17 @@ protocol:
 
 What is at each position its structure lays, named by its type's URI,
 each of this package's type `variant`, registered for code that does
-not know it; read by nothing at runtime. One level of composition, a
+not know it; read at runtime by XPath (a topic recognised by its
+variant), so by every action that reads a topic, never by the runtime's
+own code, which knows its own. One level of composition, a
 contract one data structure with its metadata:
 
 - **The three request topics**, `avro/variants/haicc/inbox.json`,
   `haicc/outbox.json`, `request/done.json`: `{ "type":
-  "haiccing/base-package-runtime/request/record" }`, a record carrying a
-  request (composed by the rule, not declared).
+  "haiccing/base-package-runtime/request/stream/record" }`, a stream's
+  record carrying a request (`stream/record` a declared variant of the
+  record by its storage, the composition by the rule): XPath reads them
+  as topics stored in folders by their offset's digits.
 - **The runtime layer's**: `runtime/identity.json`, `{ "type":
   "haiccing/base-package-runtime/identity/record" }`;
   `runtime/service-state.json`, `{ "type":
@@ -51,8 +55,8 @@ contract one data structure with its metadata:
   "haiccing/base-package-runtime/hooks/record" }`, the hooks' topic, its
   document by transition.
 - **The XPath log**, `xpath/log.json`: `{ "type":
-  "haiccing/base-package-runtime/xpath-request/record" }`, a record
-  carrying an `XPathRequest` completed (composed by the rule).
+  "haiccing/base-package-runtime/xpath-request/stream/record" }`, a
+  stream's record carrying an `XPathRequest` completed.
 - **The other layers' topics**: `protocols.json`,
   `haiccing/base-package-protocol/active-protocols/record`;
   `packages/manifest.json`,

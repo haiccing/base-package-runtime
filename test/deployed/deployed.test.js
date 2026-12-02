@@ -19,10 +19,11 @@ import os, { tmpdir } from '../../modules/node_modules/bare-os/index.js'
 import { fileURLToPath } from '../../modules/node_modules/bare-url/index.js'
 import { openRepo, p2pgitBackend, writer } from '../../modules/pear-full-square/mycelium-git/index.js'
 import Bundle from '../../modules/node_modules/bare-bundle/index.js'
-import { asked, drop, layer, OUTBOX_LAYER, SERVICE_STATE, HOOKS, MANIFEST } from '../../modules/pear-full-square/mrepo-base-request/index.js'
+import { asked, drop, layer, streamOf, OUTBOX_LAYER, SERVICE_STATE, HOOKS, MANIFEST } from '../../modules/pear-full-square/mrepo-base-request/index.js'
 import { nameOf, pathOf, latest } from '../../modules/pear-full-square/mycelium-topic-folder/index.js'
 import { typeOf, compatible, partsOf } from '../../modules/pear-full-square/mycelium-avro/index.js'
 import { ask, viewOf, start, typesOf, requestTypes } from '../../modules/pear-full-square/mrepo-base-runtime/index.js'
+import { query } from '../../modules/pear-full-square/mrepo-base-xpath/index.js'
 
 const pkg = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms))
@@ -34,9 +35,9 @@ const have = existsSync(BOOT) && existsSync(join(SOURCES, `${ME}.bundle`))
 // the variants the package's structure lays, at their positions, each the
 // type of what is there
 const LAID = {
-  'haicc/inbox': `${ME}/request/record`,
-  'haicc/outbox': `${ME}/request/record`,
-  'request/done': `${ME}/request/record`,
+  'haicc/inbox': `${ME}/request/stream/record`,
+  'haicc/outbox': `${ME}/request/stream/record`,
+  'request/done': `${ME}/request/stream/record`,
   'runtime/identity': `${ME}/identity/record`,
   'runtime/service-state': 'haiccing/base-package-service/service-state/record',
   'runtime/hooks': `${ME}/hooks/record`,
@@ -44,13 +45,14 @@ const LAID = {
   'packages/manifest': 'haiccing/base-package-boot/package-manifest/record',
   links: `${ME}/link-index/record`,
   'avro/types': 'haiccing/base-component-avro-registry/held-types/record',
-  'avro/registry/link': `${ME}/link/record`
+  'avro/registry/link': `${ME}/link/record`,
+  'xpath/log': `${ME}/xpath-request/stream/record`
 }
 const VARIANTS = Object.keys(LAID).map(p => `/avro/variants/${p}.json`)
 // a type file's schema: this package's own, or a package's bundle's
 const schemaIn = name => JSON.parse(readFileSync(join(pkg, 'types', `${name}.avsc`), 'utf8'))
 
-test('the package deployed by a boot of the test\'s own: its avro layer laid in with its variants and no types, in every mrepo; a request through its runtime taken in with no type check; its validation tests run in it', { timeout: 240000, skip: !have }, async (t) => {
+test('the package deployed by a boot of the test\'s own: its avro layer laid in with its variants and no types, in every mrepo; its actions\' reads in its XPath log; a request through its runtime taken in with no type check; a protocol deactivated and activated; its validation tests run in it', { timeout: 240000, skip: !have }, async (t) => {
   const work = mkdtempSync(join(tmpdir(), 'runtime-deployed-'))
   const boot = viewOf(work, 'boot')
   const child = viewOf(work, 'local/rt')
@@ -107,6 +109,23 @@ test('the package deployed by a boot of the test\'s own: its avro layer laid in 
     t.alike((await indexOf(boot)).map(l => [l.mount, l.uri]).sort(), [['avro/registry/link', 'local/avro-registry'], ['main/avro-registry', 'local/avro-registry'], ['main/rt', 'local/rt']], 'the boot mrepo\'s index: its registry link, and each link it deployed, at its mount point')
     t.alike(JSON.parse((await repoOf(boot).read('/avro/variants/main/rt.json')).toString()), { type: `${ME}/link` }, 'the variant at the deploy\'s mount point, naming link')
     t.alike(await indexOf(registry), [], 'the registry\'s index: none, laid empty by its package')
+    // a flat topic read logically, by the variant its package laid
+    // (base-docs-xpath, "Structure at a medium transition"): the service
+    // state's records, the latest first, as its latest record says
+    const reader = { node: u => mine.node(u), children: n => mine.children(n), bytes: n => mine.bytes(n), step: (e, l, fn) => fn() }
+    const flat = await query(reader, ['runtime', 'service-state/*'], { mode: 'logical' })
+    const [first] = await flat.take(1)
+    t.alike([flat.metadata().physical.type, flat.metadata().physical.variant, (await first.content()).offset], ['topic-folder', 'haiccing/base-package-service/service-state/record', (await latest(mine, SERVICE_STATE)).offset], 'the service state, a flat topic by its laid variant: take(1) its latest record')
+
+    // the readers switched over (base-docs-xpath, "XPath everywhere,
+    // logically", "Where it holds"): each read an action made of a topic's
+    // latest an XPathRequest in the child's XPath log, by its layer and its
+    // query: the boot hook's activations (the active protocols), the
+    // commission's transitions (the hooks, the service state), the info
+    // extract (the manifest)
+    const readsIn = dir => { const l = streamOf(join(dir, 'xpath', 'log')); return new Set(l.list({ ascending: true }).map(o => `${l.read(o).value.layer} ${l.read(o).value.query}`)) }
+    const read = readsIn(child)
+    t.ok(['protocols *', 'runtime hooks/*', 'runtime service-state/*', 'packages manifest/*'].every(q => read.has(q)), `its actions' reads through exec.xpath, in its XPath log: ${[...read].sort().join('; ')}`)
 
     // a request through its runtime, taken in with no type check
     const s = await ask({ repo: child, op: 'status' })
@@ -115,6 +134,12 @@ test('the package deployed by a boot of the test\'s own: its avro layer laid in 
     t.is(info?.status, 'done', 'a request into its inbox: taken in, done')
     const odd = await typed(child, 'local/rt', 'info/get', { more: 1 })
     t.is(odd?.status, 'done', 'one with a field its type does not name: taken in all the same, no type checked (internal is trusted)')
+    // protocol/deactivate and activate in a real execution: the active
+    // protocols read and changed through exec.xpath
+    const off = await typed(child, 'local/rt', 'protocol/deactivate . info')
+    const without = Object.keys((await latest(mine, '/protocols')).value.protocols).sort()
+    const on = await typed(child, 'local/rt', 'protocol/activate . info')
+    t.alike([off?.status, without, on?.status, Object.keys((await latest(mine, '/protocols')).value.protocols).sort()], ['done', ['protocol', 'runtime', 'service'], 'done', ['info', 'protocol', 'runtime', 'service']], 'deactivated, then activated again: each done, the active protocols changed')
     // its validation tests, where it is deployed
     const ran = await typed(boot, 'local/boot', `haicc rt runtime/run . packages/${ME}/test/validate-in-situ`)
     t.alike([ran?.status, ran?.message.split('\n')[0]], ['done', `Passed: /test/validate-in-situ of ${ME}, 3 units.`], `its validation tests, run in it: ${ran?.message.split('\n').slice(1, 4).join(' / ')}`)

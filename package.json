@@ -12,6 +12,24 @@
     "pear-full-square/mrepo-base-info",
     "pear-full-square/pkgm-base-check"
   ],
+  "principal": [
+    "pear-full-square/mrepo-base-execute",
+    "pear-full-square/mrepo-base-request",
+    "pear-full-square/mrepo-base-runtime",
+    "pear-full-square/mrepo-base-xpath",
+    "pear-full-square/mycelium-avro",
+    "pear-full-square/mycelium-container-document",
+    "pear-full-square/mycelium-git",
+    "pear-full-square/mycelium-topic-folder",
+    "pear-full-square/mycelium-uri",
+    "pear-full-square/mycelium-value",
+    "pear-full-square/mycelium-value-json",
+    "pear-full-square/mycelium-xpath",
+    "pear-full-square/mycelium-xpath-physical",
+    "pear-full-square/p2p-mrepo",
+    "pear-full-square/p2p-replicate",
+    "pear-full-square/p2p-store"
+  ],
   "template": {
     "repository": "haiccing/base-docs-package",
     "commit": "d6d99cffc82361d9c15ae86fd723045537ba63b3"
