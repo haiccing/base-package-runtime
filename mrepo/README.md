@@ -15,18 +15,19 @@ The runtime's part of every mrepo's structure, laid in when an mrepo is deployed
 ## Deployed alone
 
 Deployed as the target, the runtime package makes an mrepo with a runtime,
-its info, its protocol protocol and its service, and no other
-protocol:
+its info, its help, its haici, its protocol protocol and its service,
+and no other protocol:
 
 - **Its packages** (`packages/.layer.json`): the info protocol, the
-  protocol protocol, the service protocol, and itself last.
+  help protocol, the haici protocol, the protocol protocol, the service
+  protocol, and itself last.
 - **Its runtime config**, laid in only when this package is the one
   deployed: its service state's first record, `booted`
   (`runtime/service-state/first.json`: a laid record, its `offset` null,
   given as it is laid, its value of the service package's type
   `service-state`, named in its headers); its
   hooks (`runtime/hooks/`, one record as they are laid): at `boot`,
-  `info`, `runtime` and `service` activated; its `commission`,
+  `haici`, `help`, `info`, `runtime` and `service` activated; its `commission`,
   `service/initialise` then `service/start`; at `initialise`, its info
   extracted; its links' index (`links/first.json`, a laid record of a
   `link-index`, its registry link in it).

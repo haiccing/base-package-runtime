@@ -52,7 +52,7 @@ const VARIANTS = Object.keys(LAID).map(p => `/avro/variants/${p}.json`)
 // a type file's schema: this package's own, or a package's bundle's
 const schemaIn = name => JSON.parse(readFileSync(join(pkg, 'types', `${name}.avsc`), 'utf8'))
 
-test('the package deployed by a boot of the test\'s own: its avro layer laid in with its variants and no types, in every mrepo; its actions\' reads in its XPath log; a request through its runtime taken in with no type check; a protocol deactivated and activated; its validation tests run in it', { timeout: 240000, skip: !have }, async (t) => {
+test('the package deployed by a boot of the test\'s own: its avro layer laid in with its variants and no types, in every mrepo; its actions\' reads in its XPath log; a request through its runtime taken in with no type check; a protocol deactivated and activated; help on a command; feedback on a command, read back; its validation tests run in it', { timeout: 240000, skip: !have }, async (t) => {
   const work = mkdtempSync(join(tmpdir(), 'runtime-deployed-'))
   const boot = viewOf(work, 'boot')
   const child = viewOf(work, 'local/rt')
@@ -103,7 +103,7 @@ test('the package deployed by a boot of the test\'s own: its avro layer laid in 
     // the new topics, read by their latest records: the hooks, the manifest, the active protocols, the links' index
     t.alike(Object.keys((await latest(mine, HOOKS)).value.hooks).sort(), ['boot', 'commission', 'initialise'], 'its hooks: one record, the document by transition, its package\'s .haicc files laid')
     t.alike((await latest(mine, MANIFEST)).value.packages.map(p => p.name), JSON.parse(readFileSync(join(pkg, 'mrepo', 'packages', '.layer.json'))).packages, 'its packages manifest\'s latest: its packages in deploy order, an array')
-    t.alike(Object.keys((await latest(mine, '/protocols')).value.protocols).sort(), ['info', 'protocol', 'runtime', 'service'], 'its active protocols\' latest: those its boot hook activated, and the protocol protocol')
+    t.alike(Object.keys((await latest(mine, '/protocols')).value.protocols).sort(), ['haici', 'help', 'info', 'protocol', 'runtime', 'service'], 'its active protocols\' latest: those its boot hook activated, and the protocol protocol')
     const indexOf = async dir => (await latest(repoOf(dir), '/links'))?.value?.links ?? []
     t.alike(await indexOf(child), [{ mount: 'avro/registry/link', uri: 'local/avro-registry' }], 'its links\' index: its setup\'s, the registry link')
     t.alike((await indexOf(boot)).map(l => [l.mount, l.uri]).sort(), [['avro/registry/link', 'local/avro-registry'], ['main/avro-registry', 'local/avro-registry'], ['main/rt', 'local/rt']], 'the boot mrepo\'s index: its registry link, and each link it deployed, at its mount point')
@@ -142,7 +142,32 @@ test('the package deployed by a boot of the test\'s own: its avro layer laid in 
     const off = await typed(child, 'local/rt', 'protocol/deactivate . info')
     const without = Object.keys((await latest(mine, '/protocols')).value.protocols).sort()
     const on = await typed(child, 'local/rt', 'protocol/activate . info')
-    t.alike([off?.status, without, on?.status, Object.keys((await latest(mine, '/protocols')).value.protocols).sort()], ['done', ['protocol', 'runtime', 'service'], 'done', ['info', 'protocol', 'runtime', 'service']], 'deactivated, then activated again: each done, the active protocols changed')
+    t.alike([off?.status, without, on?.status, Object.keys((await latest(mine, '/protocols')).value.protocols).sort()], ['done', ['haici', 'help', 'protocol', 'runtime', 'service'], 'done', ['haici', 'help', 'info', 'protocol', 'runtime', 'service']], 'deactivated, then activated again: each done, the active protocols changed')
+    // --flags help in a real execution: the command explained where it
+    // would run, not run (info still active); the service state read
+    // through exec.xpath, the help request's own entry in the XPath log
+    const HELPED = 'protocol/deactivate . info --flags help'
+    const helped = await typed(child, 'local/rt', HELPED)
+    const h = helped?.message.split('\n') ?? []
+    t.alike([helped?.status, h[0], h[1], h[2], h[3], h[5], h[6]], ['done', 'protocol/deactivate . info: An active protocol made inactive again: taken out of the active protocols.', 'Taken here, now.', 'Arguments: protocol.', 'Where: ., in main of local/rt, its service started; the root of main.', 'To run it: protocol/deactivate . info', 'To read more: info/get haiccing/base-package-protocol/deactivate'], 'help: the command explained in words, a line each: what it does, the door here and now, its arguments, where it stands (its unique URI, its service started, what the position is), to run it, to read more')
+    t.ok(h[4]?.startsWith('Offered here: ') && h[4].includes('protocol (activate, deactivate') && h[4].includes('help (annotate)'), `what is offered there, by name, grouped by protocol: ${h[4]}`)
+    // help/annotate with no command: the position described, each action
+    // offered there a line
+    const described = (await typed(child, 'local/rt', 'help/annotate .'))?.message.split('\n') ?? []
+    t.alike([described[0], described[1], described.at(-1)], ['Where: ., in main of local/rt, its service started; the root of main.', 'Offered here:', 'To read more: info/get'], 'with no command: where it stands, what is offered, where to read more')
+    t.ok(described.includes('- protocol/deactivate protocol: An active protocol made inactive again: taken out of the active protocols.'), 'an action offered a line, its arguments as its config names them')
+    t.ok(Object.hasOwn((await latest(mine, '/protocols')).value.protocols, 'info'), 'the command not run: info still active')
+    const log = streamOf(join(child, 'xpath', 'log'))
+    t.ok(log.list({ ascending: true }).map(o => log.read(o).value).some(v => v.command === HELPED && v.layer === 'runtime' && v.query === 'service-state/*'), 'the service state read through exec.xpath: the help request\'s own entry in the XPath log')
+    // --flags feedback in a real execution: recorded where the command
+    // would run, not run (info still active); read back with haici/read,
+    // the request's own entry found in its record in request/done
+    const fed = await typed(child, 'local/rt', 'protocol/deactivate . info --flags feedback it should say what stops working')
+    const id = /recorded: request (\d+)\./.exec(fed?.message ?? '')?.[1]
+    t.alike([fed?.status, fed?.message], ['done', `Feedback on protocol/deactivate . info recorded: request ${id}. To read it back: haici/read .`], 'feedback: recorded, said in words, its request\'s id')
+    t.ok(Object.hasOwn((await latest(mine, '/protocols')).value.protocols, 'info'), 'the command not run: info still active')
+    const back = await typed(child, 'local/rt', 'haici/read .')
+    t.alike([back?.status, back?.message.split('\n')], ['done', ['1 feedback recorded here, newest first:', `request ${id}: protocol/deactivate . info: it should say what stops working`]], 'read back with haici/read: the request it is in, the command and the text')
     // its validation tests, where it is deployed
     const ran = await typed(boot, 'local/boot', `haicc rt runtime/run . packages/${ME}/test/validate-in-situ`)
     t.alike([ran?.status, ran?.message.split('\n')[0]], ['done', `Passed: /test/validate-in-situ of ${ME}, 3 units.`], `its validation tests, run in it: ${ran?.message.split('\n').slice(1, 4).join(' / ')}`)

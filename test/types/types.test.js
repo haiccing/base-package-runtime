@@ -190,6 +190,8 @@ test('the flags: a field of the type each flag there is, by its declaration; one
   for (const f of fields) t.alike([f.type, f.default], FLAGS[f.name].values === null ? ['boolean', false] : [['null', 'string'], null], `${f.name}: its type and what it is when not written`)
   t.alike(valid(request, { ...ARRIVED, form: { ...FORM, flags: { ...NONE, nope: true } } }), { valid: false, problems: [{ at: 'form/flags', expected: 'haiccing.basePackageRuntime.requestFlags' }] }, 'a flag there is none of: not a request')
   t.alike(valid(request, { ...ARRIVED, form: { ...FORM, flags: { ...NONE, physical: 'yes' } } }).valid, false, 'a value of another type: not a request')
+  t.alike(valid(request, { ...ARRIVED, form: { ...FORM, flags: { ...NONE, help: true } } }).valid, true, 'the help flag a field of its own, a boolean')
+  t.alike(valid(request, { ...ARRIVED, form: { ...FORM, flags: { ...NONE, feedback: 'too slow' } } }).valid, true, 'the feedback flag a field of its own, its text')
 })
 
 test('what the request module makes is the request: each step of its way compatible with the type, the same after AVRO and back', (t) => {

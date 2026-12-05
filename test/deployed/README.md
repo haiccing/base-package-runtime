@@ -56,6 +56,14 @@ runtime asked for real. Its runtimes stopped and the folder removed.
 - **A protocol deactivated and activated again** (`protocol/deactivate`,
   `protocol/activate`, by requests): each done, the active protocols
   changed.
+- **Help on a command** (`--flags help`): explained in words where it
+  would run, not run: where it stands (the child's unique URI, its
+  service started, the root of `main`) and what is offered there; the
+  service state read through `exec.xpath`, in its XPath log.
+  `help/annotate .` with no command: the position described, an action
+  offered a line.
+- **Feedback on a command** (`--flags feedback`): recorded, answered in
+  words with its request's id, not run; read back with `haici/read`.
 - **Its validation tests**, run in it (`validate-in-situ`): passed.
 - **Torn down**, nothing left running.
 
