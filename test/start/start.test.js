@@ -124,7 +124,7 @@ test('the runtime: started, answering, stopped', { timeout: 60000 }, async (t) =
     const kept = await layer({ repo }, 'request/done').read(nameOf(offset))
     t.alike([kept.topic, kept.offset, kept.value], ['/request/done', offset, back.value], 'the same in request/done')
     t.is((await send(work, backend, 'crud/read .')).back.value.returned.message, 'Refused, nothing run.\nno protocol: crud (runtime)', 'a protocol it does not have: refused at the door, said with those loaded')
-    t.is((await send(work, backend, 'runtime/run . x --flags nope')).back.value.returned.message, 'Not run: its flags.\nno flag: nope (batch, layer, log, physical)', 'a flag there is none of: not run, said')
+    t.is((await send(work, backend, 'runtime/run . x --flags nope')).back.value.returned.message, 'Not run: its flags.\nno flag: nope (batch, feedback, help, layer, log, physical)', 'a flag there is none of: not run, said')
     // no type checked at the inbox: internal is trusted
     t.is((await send(work, backend, 'runtime/run . x', { more: 1 })).back.value.returned.message.split('\n')[1], 'not a package\'s entry: x (packages/<org>/<package>/<target>)', 'a field its type does not have: taken in all the same, checked against its API alone, run')
     t.ok((await ask({ work, op: 'stop' }))?.stopping, 'asked to stop')

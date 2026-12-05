@@ -187,6 +187,21 @@
                     ],
                     "default": null,
                     "doc": "how many records a topic's physical query fetches, a number written as text; none: the topic's type's (50)"
+                  },
+                  {
+                    "name": "help",
+                    "type": "boolean",
+                    "default": false,
+                    "doc": "the command answered with help, not executed: a rewrite to help/annotate at the same URI, before the door; false in a stored request (the rewrite takes it out); a command's line is rewritten, a form given is taken as given"
+                  },
+                  {
+                    "name": "feedback",
+                    "type": [
+                      "null",
+                      "string"
+                    ],
+                    "default": null,
+                    "doc": "feedback on the command, its text every word after the flag (a tail): a rewrite to haici/feedback at the same URI, before the door, the command not executed; null in a stored request (the rewrite takes it out: the text is the form's first argument and the line's); a command's line is rewritten, a form given is taken as given"
                   }
                 ]
               }
